@@ -1,87 +1,41 @@
 <p align="center">
-  <img src="./logo.png" alt="EduPay Brand Logo" width="130" />
+  <img src="./github-social-preview.png" alt="EduPay Financial System Banner" width="100%" />
 </p>
 
 <h1 align="center">EduPay Financial System</h1>
 
 <p align="center">
-  <b>Next-Generation Educational Fintech & Campus Mobile Payment Ecosystem</b><br>
-  <i>Combining Bank-Account Linking + MFS Digital Wallet + Campus QR & Automated School Fee Settlement</i>
+  <b>Next-Generation Educational Fintech, MFS Wallet & Payment Aggregator Core</b><br>
+  <i>Immutable PostgreSQL Double-Entry Ledger • Live Supabase RPC Engine • Expo SDK 58 Mobile App</i>
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Platform-Android%20%7C%20iOS%20%7C%20Web-blue?style=for-the-badge" alt="Platforms" />
-  <img src="https://img.shields.io/badge/Framework-Expo%20SDK%2054-black?style=for-the-badge&logo=expo" alt="Expo" />
+  <img src="https://img.shields.io/badge/Platform-Android%20%7C%20iOS%20%7C%20Web-0D3822?style=for-the-badge" alt="Platforms" />
+  <img src="https://img.shields.io/badge/Framework-Expo%20SDK%2058-A8F53B?style=for-the-badge&logo=expo&logoColor=0D3822" alt="Expo" />
   <img src="https://img.shields.io/badge/Language-TypeScript%20(Strict)-3178C6?style=for-the-badge&logo=typescript" alt="TypeScript" />
-  <img src="https://img.shields.io/badge/Security-OWASP%20MASVS%20Compliant-12B886?style=for-the-badge" alt="Security" />
+  <img src="https://img.shields.io/badge/Ledger-PostgreSQL%20Double--Entry-10B981?style=for-the-badge&logo=postgresql&logoColor=white" alt="Ledger" />
 </p>
 
 ---
 
 ## 📌 About EduPay (BrainCampus Pay)
 
-**EduPay** is a security-first, high-performance financial mobile application engineered for educational institutions, parents, students, and campus merchants in Bangladesh (with future interoperable NPSB/Binimoy support).
+**EduPay** is a security-first financial mobile application and double-entry ledger engine engineered for educational institutions, parents, students, and campus merchants in Bangladesh.
 
-Instead of forcing users to choose between a pure banking app (PhonePe-style account linking) or a standalone mobile wallet (bKash/Nagad MFS), **EduPay combines both models into a seamless campus financial operating system**:
+It unifies **MFS Digital Wallet**, **School Fee Settlement**, **BanglaQR Merchant Payments**, and a **Multi-Merchant Payment Aggregator Layer** on top of an auditable PostgreSQL accounting core:
 
 1. **For Parents & Students:**
-   - 1-tap school fee payment with instant digital student invoice fetching.
-   - Bank-account linking + stored-value digital campus wallet.
-   - Send Money (P2P), Add Money from bank accounts, and digital receipts.
-   - Campus QR scanning for canteen, uniform store, and stationery purchases.
-2. **For Schools & Academic Campuses (BrainCampus AMS Integration):**
-   - Real-time fee collection reconciliation with zero cash leakage.
-   - Automated digital receipt generation and student dues tracking.
-   - Dedicated merchant settlements for campus vendors and cafeterias.
-3. **For Regulatory & Financial Safety:**
-   - Designed strictly around **Bangladesh Bank MFS Regulations 2022** and **PSP Guidelines** using an authorized **Partner-Led Escrow Model**.
-   - Customer funds are held in regulated partner bank escrow accounts—never commingled with operational SaaS funds.
-
----
-
-## 📱 Current Mobile UI Preview
-
-Here is the current production interface of the EduPay mobile app running on Android via Expo Go:
-
-<p align="center">
-  <img src="./Home_page.png" alt="EduPay Mobile App Home Screen Reference" width="340" style="border-radius: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.15);" />
-</p>
-
-> *The UI features a Deep Navy balance card with privacy eye-toggle, campus quick services, real-time outstanding tuition fee invoice cards, and recent transaction audit records.*
-
----
-
-## 🚀 Key Features & Capabilities
-
-### 1. Privacy-First Balance Display
-- **Deep Navy (`#0B1B4D`) Card:** High-contrast, trustworthy visual identity.
-- **Masked Toggle:** Tap-to-reveal balance (`৳ ১২,৪৫০.০০` ↔ `৳ ••••••••`) with native layout animations.
-- **Available vs. On-Hold:** Clearly distinguishes freely spendable funds from pending settlement holds.
-
-### 2. Institutional School Fee Engine
-- Direct student ID lookup (`BC-2024-089`).
-- Displays verified student name, class grade, fee breakdown (Tuition, Sports, Lab), and due dates.
-- One-tap payment triggering instant ledger debit and digital receipt emission.
-
-### 3. Multi-Mode Pay & Transfer Hub
-- **🎓 School Fees:** Invoice-based fee checkout.
-- **📷 Scan QR:** Viewfinder for Bangla QR and campus counter merchants.
-- **📲 Send Money:** P2P transfer with quick amount chips (`৳ ৫০০`, `৳ ১,০০০`, `৳ ২,৫০০`, `৳ ৫,০০০`).
-
-### 4. Hardware-Backed Security & Custom PIN Keypad
-- **In-App Numeric Keypad:** Built-in custom keypad prevents third-party keyboard keyloggers from capturing sensitive credentials.
-- **6-Digit Transaction PIN:** Argon2id server-hashed transaction PIN required for any money movement.
-- **Screen Protection (`FLAG_SECURE`):** Prevents unauthorized screenshots or screen recordings on balance and PIN screens.
-- **Biometric Step-Up:** Fingerprint / Face ID support via native local authentication.
-
-### 5. Triple-State Financial Assurance
-- **`SUCCESS`:** Emerald badge with spring bounce animation, transaction ID, and shareable voucher.
-- **`PENDING`:** Amber status explicitly warning users: *"Do not retry. Provider is processing to prevent double debit."*
-- **`FAILED`:** Clear error diagnosis with account debit protection.
-
-### 6. Digital Receipts & Audit Trail
-- Shareable receipts with verified payment seal, reference number, timestamp, and convenience fee breakdown.
-- Searchable transaction history with category filtering (All, School Fees, Sent, Add Money, Merchant QR).
+   - **Tap-to-Reveal Balance:** Privacy-first balance pill (`#0D3822` + `#A8F53B`) with auto-hide protection.
+   - **1-Tap School Fee Settlement:** Live invoice fetching (`My EduPay`) with instant double-entry settlement and digital receipts.
+   - **Full MFS Suite:** Send Money (P2P), Add Money (NPSB / Card / MFS), Cash Out, Mobile Recharge, Pay Bill, DPS & Savings, and Nano Loan.
+   - **Campus BanglaQR:** Instant merchant checkout for campus canteens and bookstores.
+2. **For Schools & Campus Merchants (Aggregator Layer):**
+   - Multi-merchant registry (`parties.merchants`) with SHA-256 hashed API keys (`payments.merchant_api_keys`).
+   - Unified idempotent payment intents (`payments.payment_intents`) and HMAC-SHA256 signed webhook outbox (`payments.webhook_deliveries`).
+3. **For Financial & Regulatory Integrity:**
+   - **100% Double-Entry Accounting:** Every balance movement posts balanced debit/credit journal lines via `ledger.post_transaction_journal(...)` in integer minor units (`BIGINT` poisha).
+   - **Trial Balance Self-Audit:** `verify_ledger_trial_balance()` guarantees `SUM(Debits) == SUM(Credits)` with zero imbalance.
+   - **Minor Spending Guard:** Per-transaction and daily limits enforced at the database layer (`identity.check_minor_spending_guard`).
 
 ---
 
@@ -89,13 +43,11 @@ Here is the current production interface of the EduPay mobile app running on And
 
 | Layer | Technology | Purpose |
 |---|---|---|
-| **Mobile Framework** | **React Native + Expo SDK 54** | Cross-platform Android, iOS, and Web |
-| **Routing** | **Expo Router v6** | Type-safe, file-based nested tab navigation |
-| **Language** | **TypeScript (Strict Mode)** | Compile-time safety and zero runtime type errors |
-| **Icons & Typography** | **`@expo/vector-icons` (Ionicons)** | Crisp, modern vector icon set |
-| **Design System** | **EduPay Custom Theme Tokens** | Navy (`#0B1B4D`), Royal Blue (`#2547E8`), Emerald (`#12B886`) |
-| **Accounting Core** | **Double-Entry Ledger Architecture** | Immutable journal entries, minor unit poisha (`BIGINT`) |
-| **Network & Tunnel** | **`@expo/ngrok`** | Global tunnel access bypassing router AP isolation |
+| **Mobile App** | **React Native 0.88 + Expo SDK 58** | Cross-platform Android, iOS, and Web client |
+| **Navigation** | **Expo Router** | 5-tab navigation (`Home`, `Inbox`, `Scan QR`, `Activity`, `Profile`) + `Services` |
+| **Language** | **TypeScript (Strict)** | Compile-time safety across all screens and RPC calls |
+| **Backend & Ledger** | **Supabase (PostgreSQL + PL/pgSQL)** | Atomic double-entry ledger, row-level locking, `pgcrypto` HMAC/SHA-256 |
+| **Design System** | **Forest & Lime Fintech Tokens** | Deep Forest Green (`#0D3822`), Vibrant Lime (`#A8F53B`), Soft Surface (`#F4F6F4`) |
 
 ---
 
@@ -103,101 +55,59 @@ Here is the current production interface of the EduPay mobile app running on And
 
 ```text
 EduPay-Financial_app/
-├── logo.png                          # Official Brand Logo
-├── Home_page.png                     # Current UI Visual Reference
-├── AGENTS.md                         # Senior Dev & Engineering Rules (Ponytail)
-├── mobile/                           # React Native / Expo Application
-│   ├── app.json                      # Expo configuration & scheme (edupay)
-│   ├── package.json                  # Expo SDK 54 dependencies
-│   ├── assets/
-│   │   └── images/
-│   │       └── logo.png              # App Brand Asset
-│   └── src/
-│       ├── app/                      # Expo Router File-Based Pages
-│       │   ├── _layout.tsx           # 4-Tab Navigation (Home, Pay, Activity, Profile)
-│       │   ├── index.tsx             # Home Dashboard with BalanceCard & Invoices
-│       │   ├── pay.tsx               # School Fees, QR Scan & Send Money Hub
-│       │   ├── activity.tsx          # Filterable Transaction History & Search
-│       │   └── profile.tsx           # Security, Linked Bank Accounts & Limits
-│       ├── components/               # Reusable Modular UI Components
-│       │   ├── BalanceCard.tsx       # Navy Balance Card with Eye Toggle
-│       │   ├── SchoolFeeBanner.tsx   # Outstanding Student Invoice Component
-│       │   ├── TransactionItem.tsx   # Color-coded Transaction List Item
-│       │   ├── PinModal.tsx          # Custom Keypad & 6-Digit Masked PIN Modal
-│       │   ├── PaymentResultModal.tsx# Spring-Animated Success/Pending/Failed States
-│       │   └── ReceiptModal.tsx      # Verified Payment Digital Voucher
-│       ├── constants/
-│       │   └── theme.ts              # EduPay Brand Color Tokens & Themes
-│       ├── types/
-│       │   └── wallet.ts             # Strict Poisha & Financial Transaction Types
-│       ├── utils/
-│       │   └── currency.ts           # Poisha to BDT (৳) Currency Converter
-│       └── data/
-│           └── mockData.ts           # Realistic Campus & Financial Mock Data
+├── github-social-preview.png              # Repository social preview & README hero banner (1280x640)
+├── supabase_schema.sql                    # Multi-schema financial database DDL
+├── deploy_all_financial_engines.sql       # All-in-one double-entry RPCs (Fee, P2P, Cash-In, QR, Audit)
+├── aggregator_layer_migration.sql         # Multi-merchant API keys, Payment Intents & HMAC Webhooks
+├── test_complete_financial_engine.sql     # Automated SQL verification suite (6/6 tests)
+└── mobile/                                # React Native / Expo SDK 58 Application
+    ├── app.json                           # Expo configuration & scheme (edupay)
+    ├── package.json                       # SDK 58 dependencies
+    └── src/
+        ├── app/
+        │   ├── _layout.tsx                # 5-tab navigation with elevated Scan QR button
+        │   ├── index.tsx                  # Home dashboard (Quick Access, My EduPay, Offers, Recent)
+        │   ├── inbox.tsx                  # Offers, fee reminders & live e-receipts
+        │   ├── pay.tsx                    # BanglaQR scanner, Send Money & School Fees
+        │   ├── activity.tsx               # Cash In/Spent analytics & live statements
+        │   ├── profile.tsx                # e-KYC status, limits, linked banks & security
+        │   └── services.tsx               # Mobile Recharge, Pay Bill, Cash Out, DPS & Nano Loan
+        ├── components/                    # PinModal, PaymentResultModal, ReceiptModal, AddMoneyModal, ModernAlertModal
+        ├── services/                      # supabase.ts & live RPC client walletService.ts
+        ├── constants/theme.ts             # Color & spacing tokens
+        └── utils/currency.ts              # Poisha (BIGINT) <-> BDT (৳) formatter
 ```
 
 ---
 
-## ⚡ Getting Started (Local Development)
+## ⚡ Getting Started
 
 ### Prerequisites
 - Node.js `v20.x` or higher
-- npm `v10.x` or higher
-- Expo Go on Android / iOS (SDK 54 supported)
+- Expo Go on Android / iOS (**SDK 58**)
+- A configured Supabase project (apply `supabase_schema.sql`, `deploy_all_financial_engines.sql`, and `aggregator_layer_migration.sql`)
 
-### 1. Clone & Navigate
+### 1. Clone & Install
 ```bash
-git clone https://github.com/atul-dev-ai/EduPay-Financial_System.git
+git clone https://github.com/Shrenio/EduPay-Financial_System.git
 cd EduPay-Financial_System/mobile
-```
-
-### 2. Install Dependencies
-```bash
 npm install
 ```
 
-### 3. Start the Development Server
-
-#### Option A: Run via Tunnel (Recommended for mobile devices on any network)
-```bash
-npx expo start --tunnel
+### 2. Configure Environment (`mobile/.env`)
+```env
+EXPO_PUBLIC_SUPABASE_URL=https://your-project.supabase.co
+EXPO_PUBLIC_SUPABASE_ANON_KEY=your-anon-key
 ```
-*Scan the generated QR code or copy the `exp://...` URL directly into your phone's **Expo Go** app under "Enter URL".*
 
-#### Option B: Run in Computer Web Browser
+### 3. Run the App
 ```bash
-npx expo start --web
+npx expo start --tunnel --clear
 ```
-*Open **http://localhost:8081** directly in your desktop browser.*
+*Scan the QR code with **Expo Go (SDK 58)** on your device, or press **`w`** to open the web preview.*
 
 ---
 
-## 🗺️ Phased Product Roadmap
+## 📄 License
 
-```
-[Phase 1: Campus Payment Gateway & Invoicing] (COMPLETED ✅)
-├── UI Design System with EduPay Brand Tokens & Logo
-├── School Fee Resolution & One-Tap Checkout Flow
-├── Custom In-App PIN Keypad & Masked Security Modals
-├── Animated Payment Outcome States & Digital Receipts
-└── Verified Compatibility with Expo SDK 54 / Android Expo Go
-
-[Phase 2: Partner-Led Wallet & Core Banking] (IN PROGRESS ⏳)
-├── PostgreSQL Immutable Double-Entry Ledger (BIGINT Poisha)
-├── Idempotency Key Engine & Transactional Outbox Worker
-├── Provider Adapter Interface (Mock -> bKash/Nagad/SSLCOMMERZ/NPSB)
-└── Regulated Escrow Account Safeguarding Structure
-
-[Phase 3: Interoperability & Campus Merchant Ecosystem] (UPCOMING 🎯)
-├── Bangla QR Merchant Payment Integration
-├── Student Canteen & Stationery POS Integration
-├── Real-Time Biometric Step-Up & Play Integrity / App Attest
-└── Automated BFIU AML / STR Compliance Reporting
-```
-
----
-
-## 📄 License & Attribution
-
-Copyright © 2026 **Atul Paul** / BrainCampus Financial Engineering.  
-All rights reserved. Built with precision, security, and a lazy-senior-dev mindset (Ponytail).
+Copyright © 2026 **Atul Paul** / BrainCampus Financial Engineering. All rights reserved.
