@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   View,
   Text,
@@ -11,19 +11,50 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { Ionicons } from '@expo/vector-icons';
-import { useRouter } from 'expo-router';
+import { useRouter, useLocalSearchParams } from 'expo-router';
 
 import { PinModal } from '../components/PinModal';
 import { PaymentResultModal } from '../components/PaymentResultModal';
 import { formatTaka, takaToPoisha } from '../utils/currency';
-import { mockInvoices } from '../data/mockData';
 import { TransactionStatus } from '../types/wallet';
+import {
+  executeFeePayment,
+  executeSendMoney,
+  executeCampusQRPayment,
+  fetchWalletData,
+} from '../services/walletService';
 
-type PayMode = 'SCHOOL_FEES' | 'SCAN_QR' | 'SEND_MONEY';
+type PayMode = 'SCAN_QR' | 'SEND_MONEY' | 'SCHOOL_FEES';
+
+const QUICK_CONTACTS = [
+  { name: 'Anirban', fullName: 'Anirban Paul', phone: '01700000001', bg: '#DCFCE7', color: '#166534' },
+  { name: 'Tanvir', fullName: 'Tanvir Hasan', phone: '01712458920', bg: '#E0F2FE', color: '#075985' },
+  { name: 'Nabila', fullName: 'Nabila Karim', phone: '01811223344', bg: '#FEF3C7', color: '#92400E' },
+  { name: 'Sadia', fullName: 'Sadia Islam', phone: '01911556677', bg: '#FCE7F3', color: '#9D174D' },
+];
 
 export default function PayScreen() {
   const router = useRouter();
-  const [mode, setMode] = useState<PayMode>('SCHOOL_FEES');
+  const params = useLocalSearchParams<{ mode?: string }>();
+  const [mode, setMode] = useState<PayMode>('SCAN_QR');
+  const [qrTab, setQrTab] = useState<'MERCHANT' | 'AGENT' | 'PERSONAL'>('MERCHANT');
+  const [liveBalancePoisha, setLiveBalancePoisha] = useState(0);
+  const [dueFeePoisha, setDueFeePoisha] = useState(250000);
+
+  useEffect(() => {
+    if (params.mode === 'SEND_MONEY' || params.mode === 'SCAN_QR' || params.mode === 'SCHOOL_FEES') {
+      setMode(params.mode);
+    }
+  }, [params.mode]);
+
+  useEffect(() => {
+    fetchWalletData()
+      .then((d) => {
+        setLiveBalancePoisha(d.balanceMinor);
+        if (d.dueAmountMinor > 0) setDueFeePoisha(d.dueAmountMinor);
+      })
+      .catch(() => {});
+  }, []);
 
   const switchMode = (newMode: PayMode) => {
     LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
@@ -32,12 +63,10 @@ export default function PayScreen() {
 
   // Form states
   const [studentId, setStudentId] = useState('BC-2024-089');
-  const [recipientPhone, setRecipientPhone] = useState('');
-  const [amountInput, setAmountInput] = useState('2500');
+  const [selectedContact, setSelectedContact] = useState(QUICK_CONTACTS[0]);
+  const [recipientPhone, setRecipientPhone] = useState('01700000001');
+  const [amountInput, setAmountInput] = useState('1500');
   const [note, setNote] = useState('');
-
-  // Selected invoice
-  const [selectedInvoice, setSelectedInvoice] = useState(mockInvoices[0]);
 
   // Modal states
   const [isPinModalOpen, setIsPinModalOpen] = useState(false);
@@ -47,6 +76,7 @@ export default function PayScreen() {
     amountPoisha: number;
     recipientName: string;
     transactionId: string;
+    errorMessage?: string;
   }>({
     visible: false,
     status: 'SUCCESS',
@@ -56,283 +86,426 @@ export default function PayScreen() {
   });
 
   const getRecipientName = () => {
-    if (mode === 'SCHOOL_FEES') return selectedInvoice.schoolName;
-    if (mode === 'SCAN_QR') return 'Campus Canteen & Store (Counter 2)';
-    return recipientPhone || 'Recipient Wallet';
+    if (mode === 'SCHOOL_FEES') return 'Dhaka City Model School';
+    if (mode === 'SCAN_QR') return 'Campus Canteen & Store';
+    return selectedContact.fullName || recipientPhone || 'Recipient Wallet';
   };
 
   const getAmountPoisha = () => {
-    if (mode === 'SCHOOL_FEES') return selectedInvoice.amountPoisha;
-    return takaToPoisha(amountInput);
+    if (mode === 'SCHOOL_FEES') return dueFeePoisha;
+    return takaToPoisha(amountInput || '0');
   };
 
-  const handleProceed = () => {
-    setIsPinModalOpen(true);
+  const handleKeyPress = (key: string) => {
+    if (key === 'BACK') {
+      setAmountInput((prev) => (prev.length > 1 ? prev.slice(0, -1) : '0'));
+      return;
+    }
+    if (key === '.') {
+      if (!amountInput.includes('.')) setAmountInput((prev) => prev + '.');
+      return;
+    }
+    setAmountInput((prev) => (prev === '0' ? key : prev.length < 7 ? prev + key : prev));
   };
 
-  const handleConfirmPin = (pin: string) => {
+  const handleConfirmPin = async (pin: string) => {
     setIsPinModalOpen(false);
-    const newTxnId = `TXN-EP-${Math.floor(100000 + Math.random() * 900000)}`;
+    const amountPoisha = getAmountPoisha();
+    const recipient = getRecipientName();
+    let txnId = `TXN-EP-${Math.floor(100000 + Math.random() * 900000)}`;
+
+    if (mode === 'SCHOOL_FEES') {
+      const res = await executeFeePayment(amountPoisha, recipient, pin);
+      if (!res.success) {
+        setResultModal({
+          visible: true,
+          status: 'FAILED',
+          amountPoisha,
+          recipientName: recipient,
+          transactionId: '',
+          errorMessage: res.error || 'Fee payment failed',
+        });
+        return;
+      }
+      if (res.reference) txnId = res.reference;
+    } else if (mode === 'SCAN_QR') {
+      const res = await executeCampusQRPayment(
+        amountPoisha,
+        'BC-QR-CANTEEN-01',
+        pin,
+        note || 'Campus Canteen & Store'
+      );
+      if (!res.success) {
+        setResultModal({
+          visible: true,
+          status: 'FAILED',
+          amountPoisha,
+          recipientName: recipient,
+          transactionId: '',
+          errorMessage: res.error || 'Canteen QR payment failed',
+        });
+        return;
+      }
+      if (res.reference) txnId = res.reference;
+    } else {
+      const res = await executeSendMoney(amountPoisha, recipientPhone || '01700000001', note, pin);
+      if (!res.success) {
+        setResultModal({
+          visible: true,
+          status: 'FAILED',
+          amountPoisha,
+          recipientName: recipient,
+          transactionId: '',
+          errorMessage: res.error || 'P2P transfer failed',
+        });
+        return;
+      }
+      if (res.reference) txnId = res.reference;
+    }
 
     setResultModal({
       visible: true,
       status: 'SUCCESS',
-      amountPoisha: getAmountPoisha(),
-      recipientName: getRecipientName(),
-      transactionId: newTxnId,
+      amountPoisha,
+      recipientName: recipient,
+      transactionId: txnId,
     });
   };
 
-  return (
-    <SafeAreaView style={styles.container} edges={['top']}>
-      <StatusBar style="dark" />
+  // Dedicated Full-Screen Dark Green BanglaQR Scanner View (Screenshot 3)
+  if (mode === 'SCAN_QR') {
+    return (
+      <View style={styles.qrScreen}>
+        <StatusBar style="light" />
+        <SafeAreaView edges={['top']} style={styles.qrSafe}>
+          {/* Top Bar */}
+          <View style={styles.qrTopBar}>
+            <TouchableOpacity style={styles.circleBackBtn} onPress={() => router.back()}>
+              <Ionicons name="close" size={20} color="#FFFFFF" />
+            </TouchableOpacity>
+            <View style={{ alignItems: 'center' }}>
+              <Text style={styles.qrHeaderTitle}>Scan BanglaQR</Text>
+              <Text style={styles.qrHeaderSub}>Merchant • Agent • Personal</Text>
+            </View>
+            <TouchableOpacity
+              style={styles.circleBackBtn}
+              onPress={() => switchMode('SEND_MONEY')}>
+              <Ionicons name="paper-plane-outline" size={18} color="#A8F53B" />
+            </TouchableOpacity>
+          </View>
 
-      {/* Screen Header */}
-      <View style={styles.header}>
-        <TouchableOpacity
-          style={styles.backBtn}
-          onPress={() => router.back()}>
-          <Ionicons name="arrow-back" size={22} color="#0F172A" />
-        </TouchableOpacity>
-        <Text style={styles.headerTitle}>Pay & Transfer</Text>
-        <View style={{ width: 40 }} />
+          {/* QR Sub-Tabs */}
+          <View style={styles.qrModeRow}>
+            {[
+              { key: 'MERCHANT', label: 'Merchant Pay' },
+              { key: 'AGENT', label: 'Agent Cash Out' },
+              { key: 'PERSONAL', label: 'Personal QR' },
+            ].map((t) => {
+              const active = qrTab === t.key;
+              return (
+                <TouchableOpacity
+                  key={t.key}
+                  style={[styles.qrModePill, active && styles.qrModePillActive]}
+                  onPress={() => setQrTab(t.key as any)}>
+                  <Text style={[styles.qrModeText, active && styles.qrModeTextActive]}>
+                    {t.label}
+                  </Text>
+                </TouchableOpacity>
+              );
+            })}
+          </View>
+
+          {/* Viewfinder Box */}
+          <View style={styles.viewfinderWrap}>
+            <View style={styles.viewfinder}>
+              <Ionicons name="qr-code" size={46} color="#A8F53B" />
+              <Text style={styles.viewfinderHint}>
+                Align any BanglaQR code inside the{'\n'}frame to pay instantly
+              </Text>
+            </View>
+
+            <TouchableOpacity
+              style={styles.qrQuickPayPill}
+              onPress={() => {
+                setAmountInput('150');
+                setIsPinModalOpen(true);
+              }}
+              activeOpacity={0.85}>
+              <Ionicons name="scan-outline" size={16} color="#0D3822" />
+              <Text style={styles.qrQuickPayText}>
+                Pay Campus Canteen • ৳150
+              </Text>
+            </TouchableOpacity>
+          </View>
+
+          {/* Bottom White Sheet */}
+          <View style={styles.qrBottomSheet}>
+            <TouchableOpacity
+              style={styles.qrSecondaryBtn}
+              onPress={() => switchMode('SCHOOL_FEES')}>
+              <Ionicons name="school-outline" size={18} color="#0D3822" />
+              <Text style={styles.qrSecondaryBtnText}>School Fees</Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={styles.qrPrimaryBtn}
+              onPress={() => switchMode('SEND_MONEY')}>
+              <Ionicons name="paper-plane-outline" size={18} color="#FFFFFF" />
+              <Text style={styles.qrPrimaryBtnText}>Send Money</Text>
+            </TouchableOpacity>
+          </View>
+        </SafeAreaView>
+
+        <PinModal
+          visible={isPinModalOpen}
+          recipientName={getRecipientName()}
+          amountPoisha={getAmountPoisha()}
+          onCancel={() => setIsPinModalOpen(false)}
+          onConfirm={handleConfirmPin}
+        />
+
+        <PaymentResultModal
+          visible={resultModal.visible}
+          status={resultModal.status}
+          amountPoisha={resultModal.amountPoisha}
+          recipientName={resultModal.recipientName}
+          transactionId={resultModal.transactionId}
+          errorMessage={resultModal.errorMessage}
+          onRetry={() => {
+            setResultModal((prev) => ({ ...prev, visible: false }));
+            setIsPinModalOpen(true);
+          }}
+          onClose={() => {
+            setResultModal((prev) => ({ ...prev, visible: false }));
+            router.replace('/');
+          }}
+        />
       </View>
+    );
+  }
 
-      <ScrollView
-        showsVerticalScrollIndicator={false}
-        contentContainerStyle={styles.content}>
-        {/* Mode Tabs */}
-        <View style={styles.modeTabs}>
-          <TouchableOpacity
-            style={[
-              styles.tabBtn,
-              mode === 'SCHOOL_FEES' && styles.tabBtnActive,
-            ]}
-            onPress={() => switchMode('SCHOOL_FEES')}
-            activeOpacity={0.8}>
-            <Ionicons
-              name="school-outline"
-              size={16}
-              color={mode === 'SCHOOL_FEES' ? '#FFFFFF' : '#64748B'}
-            />
-            <Text
-              style={[
-                styles.tabText,
-                mode === 'SCHOOL_FEES' && styles.tabTextActive,
-              ]}>
-              School Fees
-            </Text>
-          </TouchableOpacity>
+  return (
+    <View style={styles.container}>
+      <StatusBar style="light" />
 
-          <TouchableOpacity
-            style={[styles.tabBtn, mode === 'SCAN_QR' && styles.tabBtnActive]}
-            onPress={() => switchMode('SCAN_QR')}
-            activeOpacity={0.8}>
-            <Ionicons
-              name="qr-code-outline"
-              size={16}
-              color={mode === 'SCAN_QR' ? '#FFFFFF' : '#64748B'}
-            />
-            <Text
-              style={[
-                styles.tabText,
-                mode === 'SCAN_QR' && styles.tabTextActive,
-              ]}>
-              Scan QR
-            </Text>
+      {/* Dark Forest Green Curved Header */}
+      <SafeAreaView edges={['top']} style={styles.darkHeader}>
+        <View style={styles.headerTopRow}>
+          <TouchableOpacity style={styles.circleBackBtn} onPress={() => router.back()}>
+            <Ionicons name="arrow-back" size={20} color="#FFFFFF" />
           </TouchableOpacity>
-
-          <TouchableOpacity
-            style={[
-              styles.tabBtn,
-              mode === 'SEND_MONEY' && styles.tabBtnActive,
-            ]}
-            onPress={() => switchMode('SEND_MONEY')}
-            activeOpacity={0.8}>
-            <Ionicons
-              name="paper-plane-outline"
-              size={16}
-              color={mode === 'SEND_MONEY' ? '#FFFFFF' : '#64748B'}
-            />
-            <Text
-              style={[
-                styles.tabText,
-                mode === 'SEND_MONEY' && styles.tabTextActive,
-              ]}>
-              Send
-            </Text>
-          </TouchableOpacity>
+          <Text style={styles.headerTitle}>
+            {mode === 'SEND_MONEY' ? 'Send Money' : 'School Fees'}
+          </Text>
+          <View style={styles.balPill}>
+            <Text style={styles.balPillText}>Bal: {formatTaka(liveBalancePoisha)}</Text>
+          </View>
         </View>
 
-        {/* Content by Mode */}
-        {mode === 'SCHOOL_FEES' && (
-          <View style={styles.card}>
-            <Text style={styles.cardTitle}>Student & Invoice Details</Text>
-
-            <View style={styles.inputGroup}>
-              <Text style={styles.inputLabel}>Student ID</Text>
-              <View style={styles.inputContainer}>
-                <Ionicons name="id-card-outline" size={18} color="#64748B" />
-                <TextInput
-                  style={styles.textInput}
-                  value={studentId}
-                  onChangeText={setStudentId}
-                  placeholder="Enter Student ID (e.g. BC-2024-089)"
-                  placeholderTextColor="#94A3B8"
-                />
-              </View>
-            </View>
-
-            {/* Resolved Student Invoice Card */}
-            <View style={styles.invoicePreview}>
-              <View style={styles.previewHeader}>
-                <View style={styles.studentBadge}>
-                  <Ionicons name="person-circle" size={16} color="#2547E8" />
-                  <Text style={styles.studentName}>
-                    {selectedInvoice.studentName}
-                  </Text>
-                </View>
-                <Text style={styles.gradeText}>{selectedInvoice.grade}</Text>
-              </View>
-
-              <Text style={styles.schoolNameText}>
-                {selectedInvoice.schoolName}
-              </Text>
-              <Text style={styles.invoiceDesc}>
-                {selectedInvoice.feeType} • {selectedInvoice.month}
-              </Text>
-
-              <View style={styles.divider} />
-
-              <View style={styles.payableRow}>
-                <Text style={styles.payableLabel}>Tuition Fee Amount</Text>
-                <Text style={styles.payableAmount}>
-                  {formatTaka(selectedInvoice.amountPoisha)}
+        {/* Mode Switcher */}
+        <View style={styles.modeSwitchRow}>
+          {[
+            { key: 'SEND_MONEY', label: 'Send Money' },
+            { key: 'SCHOOL_FEES', label: 'School Fees' },
+            { key: 'SCAN_QR', label: 'Scan QR' },
+          ].map((m) => {
+            const active = mode === m.key;
+            return (
+              <TouchableOpacity
+                key={m.key}
+                style={[styles.modePill, active && styles.modePillActive]}
+                onPress={() => switchMode(m.key as PayMode)}>
+                <Text style={[styles.modePillText, active && styles.modePillTextActive]}>
+                  {m.label}
                 </Text>
-              </View>
-            </View>
-          </View>
-        )}
+              </TouchableOpacity>
+            );
+          })}
+        </View>
+      </SafeAreaView>
 
-        {mode === 'SCAN_QR' && (
-          <View style={styles.card}>
-            {/* Simulated QR Viewfinder */}
-            <View style={styles.qrScannerFrame}>
-              <Ionicons name="scan-outline" size={80} color="#2547E8" />
-              <Text style={styles.qrPrompt}>
-                Align QR Code within the frame
-              </Text>
-              <Text style={styles.qrSubPrompt}>
-                Supports BrainCampus Bangla QR, Canteen & Bookshop QRs
-              </Text>
+      {mode === 'SEND_MONEY' ? (
+        <View style={{ flex: 1 }}>
+          <ScrollView
+            showsVerticalScrollIndicator={false}
+            contentContainerStyle={styles.sendScroll}>
+            {/* Recipient Search */}
+            <View style={styles.toHeader}>
+              <Text style={styles.toTitle}>To</Text>
+              <Text style={styles.freeBadge}>Free P2P transfer</Text>
             </View>
 
-            <View style={styles.merchantInfoBox}>
-              <View style={styles.merchantIcon}>
-                <Ionicons name="storefront" size={20} color="#9333EA" />
+            <View style={styles.searchBar}>
+              <Ionicons name="search-outline" size={18} color="#64748B" />
+              <TextInput
+                style={styles.searchInput}
+                value={recipientPhone}
+                onChangeText={setRecipientPhone}
+                placeholder="Enter name or 01XXXXXXXXX"
+                placeholderTextColor="#94A3B8"
+                keyboardType="phone-pad"
+              />
+            </View>
+
+            {/* Quick Contact Avatars */}
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.avatarRow}>
+              {QUICK_CONTACTS.map((c) => {
+                const selected = selectedContact.phone === c.phone;
+                return (
+                  <TouchableOpacity
+                    key={c.phone}
+                    style={styles.avatarCol}
+                    onPress={() => {
+                      setSelectedContact(c);
+                      setRecipientPhone(c.phone);
+                    }}>
+                    <View
+                      style={[
+                        styles.contactCircle,
+                        { backgroundColor: c.bg },
+                        selected && styles.contactCircleSelected,
+                      ]}>
+                      <Text style={[styles.contactInitial, { color: c.color }]}>
+                        {c.name[0]}
+                      </Text>
+                      {selected && (
+                        <View style={styles.checkBadge}>
+                          <Ionicons name="checkmark" size={10} color="#0D3822" />
+                        </View>
+                      )}
+                    </View>
+                    <Text style={styles.contactLabel}>{c.name}</Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </ScrollView>
+
+            {/* Selected Recipient Verified Card */}
+            <View style={styles.verifiedCard}>
+              <View style={[styles.verifiedAvatar, { backgroundColor: selectedContact.bg }]}>
+                <Text style={{ fontWeight: '800', color: selectedContact.color }}>
+                  {selectedContact.name[0]}
+                </Text>
               </View>
               <View style={{ flex: 1 }}>
-                <Text style={styles.merchantTitle}>
-                  Campus Canteen & Store
-                </Text>
-                <Text style={styles.merchantSub}>
-                  Counter 2 • Verified Campus Merchant
-                </Text>
+                <Text style={styles.verifiedName}>{selectedContact.fullName}</Text>
+                <Text style={styles.verifiedPhone}>{recipientPhone}</Text>
+              </View>
+              <View style={styles.verifiedPill}>
+                <Text style={styles.verifiedPillText}>Verified</Text>
               </View>
             </View>
 
-            <View style={styles.inputGroup}>
-              <Text style={styles.inputLabel}>Enter Amount (৳)</Text>
-              <View style={styles.inputContainer}>
-                <Text style={styles.currencyPrefix}>৳</Text>
-                <TextInput
-                  style={[styles.textInput, styles.amountInputText]}
-                  value={amountInput}
-                  onChangeText={setAmountInput}
-                  keyboardType="numeric"
-                  placeholder="0.00"
-                  placeholderTextColor="#94A3B8"
-                />
-              </View>
-            </View>
-          </View>
-        )}
+            {/* Amount Box */}
+            <View style={styles.amountCard}>
+              <Text style={styles.enterAmountLabel}>Enter Amount</Text>
+              <Text style={styles.amountBig}>
+                ৳ {Number(amountInput || 0).toLocaleString('en-US')}
+              </Text>
+              <Text style={styles.noFeeText}>No fee • Instant delivery</Text>
 
-        {mode === 'SEND_MONEY' && (
-          <View style={styles.card}>
-            <Text style={styles.cardTitle}>Send Money to User</Text>
-
-            <View style={styles.inputGroup}>
-              <Text style={styles.inputLabel}>Recipient Phone Number</Text>
-              <View style={styles.inputContainer}>
-                <Ionicons name="call-outline" size={18} color="#64748B" />
-                <TextInput
-                  style={styles.textInput}
-                  value={recipientPhone}
-                  onChangeText={setRecipientPhone}
-                  keyboardType="phone-pad"
-                  placeholder="017XXXXXXXX"
-                  placeholderTextColor="#94A3B8"
-                />
+              <View style={styles.quickChipsRow}>
+                {['500', '1000', '1500', '2000'].map((amt) => {
+                  const active = amountInput === amt;
+                  return (
+                    <TouchableOpacity
+                      key={amt}
+                      style={[styles.amtChip, active && styles.amtChipActive]}
+                      onPress={() => setAmountInput(amt)}>
+                      <Text style={[styles.amtChipText, active && styles.amtChipTextActive]}>
+                        ৳{amt}
+                      </Text>
+                    </TouchableOpacity>
+                  );
+                })}
               </View>
+
+              <TextInput
+                style={styles.noteInput}
+                value={note}
+                onChangeText={setNote}
+                placeholder="Add a note (e.g., Allowance / Lunch)"
+                placeholderTextColor="#94A3B8"
+              />
             </View>
 
-            <View style={styles.inputGroup}>
-              <Text style={styles.inputLabel}>Amount (৳)</Text>
-              <View style={styles.inputContainer}>
-                <Text style={styles.currencyPrefix}>৳</Text>
-                <TextInput
-                  style={[styles.textInput, styles.amountInputText]}
-                  value={amountInput}
-                  onChangeText={setAmountInput}
-                  keyboardType="numeric"
-                  placeholder="0.00"
-                  placeholderTextColor="#94A3B8"
-                />
-              </View>
-            </View>
-
-            {/* Quick Amount Chips */}
-            <View style={styles.chipsRow}>
-              {['500', '1000', '2000', '5000'].map((chip) => (
-                <TouchableOpacity
-                  key={chip}
-                  style={styles.chip}
-                  onPress={() => setAmountInput(chip)}>
-                  <Text style={styles.chipText}>৳ {chip}</Text>
-                </TouchableOpacity>
+            {/* Custom Numeric Keypad (Screenshot 2) */}
+            <View style={styles.keypadGrid}>
+              {[
+                ['1', '2', '3'],
+                ['4', '5', '6'],
+                ['7', '8', '9'],
+                ['.', '0', 'BACK'],
+              ].map((row, rIdx) => (
+                <View key={rIdx} style={styles.keypadRow}>
+                  {row.map((k) => (
+                    <TouchableOpacity
+                      key={k}
+                      style={styles.keyBtn}
+                      onPress={() => handleKeyPress(k)}
+                      activeOpacity={0.7}>
+                      {k === 'BACK' ? (
+                        <Ionicons name="backspace-outline" size={22} color="#0F172A" />
+                      ) : (
+                        <Text style={styles.keyText}>{k}</Text>
+                      )}
+                    </TouchableOpacity>
+                  ))}
+                </View>
               ))}
             </View>
 
-            <View style={styles.inputGroup}>
-              <Text style={styles.inputLabel}>Reference Note (Optional)</Text>
-              <View style={styles.inputContainer}>
-                <Ionicons name="chatbox-outline" size={18} color="#64748B" />
-                <TextInput
-                  style={styles.textInput}
-                  value={note}
-                  onChangeText={setNote}
-                  placeholder="e.g. Tiffin, books"
-                  placeholderTextColor="#94A3B8"
-                />
-              </View>
+            {/* Lime Primary CTA */}
+            <TouchableOpacity
+              style={styles.limeCtaBtn}
+              onPress={() => setIsPinModalOpen(true)}
+              activeOpacity={0.85}>
+              <Text style={styles.limeCtaText}>
+                Send ৳{Number(amountInput || 0).toLocaleString('en-US')} to {selectedContact.name} →
+              </Text>
+            </TouchableOpacity>
+          </ScrollView>
+        </View>
+      ) : (
+        <ScrollView contentContainerStyle={styles.sendScroll}>
+          <View style={styles.amountCard}>
+            <Text style={styles.toTitle}>Student & Invoice Details</Text>
+            <View style={[styles.searchBar, { marginTop: 10, marginBottom: 14 }]}>
+              <Ionicons name="id-card-outline" size={18} color="#64748B" />
+              <TextInput
+                style={styles.searchInput}
+                value={studentId}
+                onChangeText={setStudentId}
+                placeholder="Student ID"
+                placeholderTextColor="#94A3B8"
+              />
+            </View>
+
+            <View style={styles.invoiceBox}>
+              <Text style={styles.verifiedName}>Anirban Paul</Text>
+              <Text style={styles.verifiedPhone}>
+                Dhaka City Model School • Class 8 - Section A
+              </Text>
+              <Text style={[styles.amountBig, { marginTop: 12 }]}>
+                {formatTaka(dueFeePoisha)}
+              </Text>
             </View>
           </View>
-        )}
 
-        {/* Action Button */}
-        <TouchableOpacity
-          style={styles.submitBtn}
-          onPress={handleProceed}
-          activeOpacity={0.8}>
-          <Text style={styles.submitBtnText}>
-            Proceed with {formatTaka(getAmountPoisha())}
-          </Text>
-          <Ionicons name="arrow-forward" size={18} color="#FFFFFF" />
-        </TouchableOpacity>
-      </ScrollView>
+          <TouchableOpacity
+            style={styles.limeCtaBtn}
+            onPress={() => setIsPinModalOpen(true)}
+            activeOpacity={0.85}>
+            <Text style={styles.limeCtaText}>
+              Pay {formatTaka(dueFeePoisha)} Fee →
+            </Text>
+          </TouchableOpacity>
+        </ScrollView>
+      )}
 
-      {/* PIN Verification Modal */}
       <PinModal
         visible={isPinModalOpen}
         recipientName={getRecipientName()}
@@ -341,275 +514,431 @@ export default function PayScreen() {
         onConfirm={handleConfirmPin}
       />
 
-      {/* Transaction Result Modal */}
       <PaymentResultModal
         visible={resultModal.visible}
         status={resultModal.status}
         amountPoisha={resultModal.amountPoisha}
         recipientName={resultModal.recipientName}
         transactionId={resultModal.transactionId}
+        errorMessage={resultModal.errorMessage}
+        onRetry={() => {
+          setResultModal((prev) => ({ ...prev, visible: false }));
+          setIsPinModalOpen(true);
+        }}
         onClose={() => {
           setResultModal((prev) => ({ ...prev, visible: false }));
           router.replace('/');
         }}
       />
-    </SafeAreaView>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#F7F8FC',
+    backgroundColor: '#F4F6F4',
   },
-  header: {
+  darkHeader: {
+    backgroundColor: '#0D3822',
+    borderBottomLeftRadius: 24,
+    borderBottomRightRadius: 24,
+    paddingHorizontal: 16,
+    paddingBottom: 14,
+    paddingTop: 8,
+  },
+  headerTopRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    paddingHorizontal: 16,
-    paddingVertical: 12,
+    marginBottom: 12,
   },
-  backBtn: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: '#FFFFFF',
+  circleBackBtn: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: 'rgba(255,255,255,0.14)',
     justifyContent: 'center',
     alignItems: 'center',
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
   },
   headerTitle: {
-    fontSize: 17,
-    fontWeight: '700',
-    color: '#0B1B4D',
-  },
-  content: {
-    paddingHorizontal: 16,
-    paddingBottom: 40,
-  },
-  modeTabs: {
-    flexDirection: 'row',
-    backgroundColor: '#E2E8F0',
-    borderRadius: 14,
-    padding: 4,
-    marginVertical: 12,
-  },
-  tabBtn: {
-    flex: 1,
-    flexDirection: 'row',
-    justifyContent: 'center',
-    alignItems: 'center',
-    paddingVertical: 10,
-    borderRadius: 10,
-    gap: 6,
-  },
-  tabBtnActive: {
-    backgroundColor: '#2547E8',
-  },
-  tabText: {
-    fontSize: 12,
-    fontWeight: '600',
-    color: '#64748B',
-  },
-  tabTextActive: {
+    fontSize: 18,
+    fontWeight: '800',
     color: '#FFFFFF',
-    fontWeight: '700',
   },
-  card: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: 20,
-    padding: 20,
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
-    marginBottom: 20,
-  },
-  cardTitle: {
-    fontSize: 15,
-    fontWeight: '700',
-    color: '#0F172A',
-    marginBottom: 16,
-  },
-  inputGroup: {
-    marginBottom: 16,
-  },
-  inputLabel: {
-    fontSize: 12,
-    fontWeight: '600',
-    color: '#64748B',
-    marginBottom: 6,
-  },
-  inputContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#F8FAFC',
-    borderRadius: 12,
+  balPill: {
+    backgroundColor: 'rgba(168,245,59,0.16)',
     paddingHorizontal: 12,
-    borderWidth: 1,
-    borderColor: '#CBD5E1',
-    height: 48,
+    paddingVertical: 5,
+    borderRadius: 99,
   },
-  textInput: {
+  balPillText: {
+    fontSize: 11,
+    fontWeight: '800',
+    color: '#A8F53B',
+  },
+  modeSwitchRow: {
+    flexDirection: 'row',
+    gap: 8,
+  },
+  modePill: {
     flex: 1,
-    marginLeft: 8,
-    fontSize: 14,
-    color: '#0F172A',
+    paddingVertical: 7,
+    borderRadius: 99,
+    backgroundColor: 'rgba(255,255,255,0.1)',
+    alignItems: 'center',
   },
-  currencyPrefix: {
-    fontSize: 18,
+  modePillActive: {
+    backgroundColor: '#A8F53B',
+  },
+  modePillText: {
+    fontSize: 12,
     fontWeight: '700',
-    color: '#2547E8',
+    color: 'rgba(255,255,255,0.8)',
   },
-  amountInputText: {
-    fontSize: 18,
-    fontWeight: '700',
+  modePillTextActive: {
+    color: '#0D3822',
   },
-  invoicePreview: {
-    backgroundColor: '#EEF2FF',
-    borderRadius: 14,
+  sendScroll: {
     padding: 16,
-    marginTop: 8,
-    borderWidth: 1,
-    borderColor: '#C7D2FE',
+    paddingBottom: 30,
   },
-  previewHeader: {
+  toHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
     marginBottom: 8,
   },
-  studentBadge: {
+  toTitle: {
+    fontSize: 15,
+    fontWeight: '800',
+    color: '#0F172A',
+  },
+  freeBadge: {
+    fontSize: 11,
+    fontWeight: '600',
+    color: '#64748B',
+  },
+  searchBar: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 4,
+    backgroundColor: '#FFFFFF',
+    borderRadius: 14,
+    paddingHorizontal: 14,
+    height: 46,
+    borderWidth: 1,
+    borderColor: '#E5EAE5',
+    marginBottom: 14,
   },
-  studentName: {
-    fontSize: 13,
-    fontWeight: '700',
-    color: '#1E40AF',
+  searchInput: {
+    flex: 1,
+    marginLeft: 8,
+    fontSize: 14,
+    color: '#0F172A',
   },
-  gradeText: {
+  avatarRow: {
+    gap: 16,
+    marginBottom: 14,
+  },
+  avatarCol: {
+    alignItems: 'center',
+  },
+  contactCircle: {
+    width: 52,
+    height: 52,
+    borderRadius: 26,
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginBottom: 4,
+  },
+  contactCircleSelected: {
+    borderWidth: 2.5,
+    borderColor: '#84CC16',
+  },
+  contactInitial: {
+    fontSize: 18,
+    fontWeight: '800',
+  },
+  checkBadge: {
+    position: 'absolute',
+    bottom: -2,
+    right: -2,
+    width: 18,
+    height: 18,
+    borderRadius: 9,
+    backgroundColor: '#A8F53B',
+    justifyContent: 'center',
+    alignItems: 'center',
+    borderWidth: 1.5,
+    borderColor: '#FFFFFF',
+  },
+  contactLabel: {
     fontSize: 11,
-    color: '#3B82F6',
     fontWeight: '600',
+    color: '#334155',
   },
-  schoolNameText: {
+  verifiedCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#FFFFFF',
+    borderRadius: 16,
+    padding: 12,
+    gap: 12,
+    borderWidth: 1,
+    borderColor: '#E5EAE5',
+    marginBottom: 14,
+  },
+  verifiedAvatar: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  verifiedName: {
     fontSize: 14,
     fontWeight: '700',
     color: '#0F172A',
   },
-  invoiceDesc: {
+  verifiedPhone: {
     fontSize: 12,
-    color: '#475569',
-    marginTop: 2,
-  },
-  divider: {
-    height: 1,
-    backgroundColor: '#C7D2FE',
-    marginVertical: 12,
-  },
-  payableRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-  },
-  payableLabel: {
-    fontSize: 12,
-    color: '#1E3A8A',
-    fontWeight: '600',
-  },
-  payableAmount: {
-    fontSize: 20,
-    fontWeight: '800',
-    color: '#1E3A8A',
-  },
-  qrScannerFrame: {
-    backgroundColor: '#F1F5F9',
-    borderRadius: 16,
-    height: 180,
-    justifyContent: 'center',
-    alignItems: 'center',
-    borderWidth: 2,
-    borderColor: '#CBD5E1',
-    borderStyle: 'dashed',
-    marginBottom: 16,
-  },
-  qrPrompt: {
-    fontSize: 13,
-    fontWeight: '700',
-    color: '#0F172A',
-    marginTop: 8,
-  },
-  qrSubPrompt: {
-    fontSize: 11,
     color: '#64748B',
-    textAlign: 'center',
-    marginTop: 2,
-    paddingHorizontal: 20,
   },
-  merchantInfoBox: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#FAF5FF',
-    padding: 12,
-    borderRadius: 12,
-    marginBottom: 16,
-    gap: 10,
-    borderWidth: 1,
-    borderColor: '#F3E8FF',
+  verifiedPill: {
+    backgroundColor: '#ECFDF5',
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 99,
   },
-  merchantIcon: {
-    width: 38,
-    height: 38,
-    borderRadius: 10,
-    backgroundColor: '#F3E8FF',
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  merchantTitle: {
-    fontSize: 13,
-    fontWeight: '700',
-    color: '#581C87',
-  },
-  merchantSub: {
+  verifiedPillText: {
     fontSize: 11,
-    color: '#7E22CE',
+    fontWeight: '700',
+    color: '#059669',
   },
-  chipsRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    marginBottom: 16,
-  },
-  chip: {
-    backgroundColor: '#F1F5F9',
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderRadius: 8,
+  amountCard: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 20,
+    padding: 16,
+    alignItems: 'center',
     borderWidth: 1,
-    borderColor: '#E2E8F0',
+    borderColor: '#E5EAE5',
+    marginBottom: 14,
   },
-  chipText: {
+  enterAmountLabel: {
     fontSize: 12,
+    color: '#64748B',
     fontWeight: '600',
+  },
+  amountBig: {
+    fontSize: 32,
+    fontWeight: '800',
+    color: '#0F172A',
+    marginVertical: 4,
+  },
+  noFeeText: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: '#059669',
+    marginBottom: 12,
+  },
+  quickChipsRow: {
+    flexDirection: 'row',
+    gap: 8,
+    marginBottom: 12,
+  },
+  amtChip: {
+    backgroundColor: '#F4F6F4',
+    paddingHorizontal: 14,
+    paddingVertical: 7,
+    borderRadius: 99,
+    borderWidth: 1,
+    borderColor: '#E5EAE5',
+  },
+  amtChipActive: {
+    backgroundColor: '#ECFCCB',
+    borderColor: '#84CC16',
+  },
+  amtChipText: {
+    fontSize: 12,
+    fontWeight: '700',
     color: '#334155',
   },
-  submitBtn: {
+  amtChipTextActive: {
+    color: '#0D3822',
+  },
+  noteInput: {
+    width: '100%',
+    backgroundColor: '#F4F6F4',
+    borderRadius: 12,
+    paddingHorizontal: 12,
+    height: 40,
+    fontSize: 12,
+    color: '#0F172A',
+  },
+  keypadGrid: {
+    gap: 8,
+    marginBottom: 14,
+  },
+  keypadRow: {
     flexDirection: 'row',
+    gap: 8,
+  },
+  keyBtn: {
+    flex: 1,
+    height: 48,
+    backgroundColor: '#FFFFFF',
+    borderRadius: 12,
     justifyContent: 'center',
     alignItems: 'center',
-    backgroundColor: '#2547E8',
-    borderRadius: 16,
-    paddingVertical: 16,
-    gap: 8,
-    shadowColor: '#2547E8',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.25,
-    shadowRadius: 10,
-    elevation: 4,
+    borderWidth: 1,
+    borderColor: '#E5EAE5',
   },
-  submitBtnText: {
-    color: '#FFFFFF',
+  keyText: {
+    fontSize: 18,
     fontWeight: '700',
+    color: '#0F172A',
+  },
+  limeCtaBtn: {
+    backgroundColor: '#A8F53B',
+    borderRadius: 99,
+    paddingVertical: 15,
+    alignItems: 'center',
+  },
+  limeCtaText: {
     fontSize: 15,
+    fontWeight: '800',
+    color: '#0D3822',
+  },
+  invoiceBox: {
+    width: '100%',
+    backgroundColor: '#F4F6F4',
+    borderRadius: 14,
+    padding: 16,
+    alignItems: 'center',
+  },
+  // Scan QR Screen Styles
+  qrScreen: {
+    flex: 1,
+    backgroundColor: '#0D3822',
+  },
+  qrSafe: {
+    flex: 1,
+    justifyContent: 'space-between',
+  },
+  qrTopBar: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingHorizontal: 16,
+    paddingTop: 8,
+  },
+  qrHeaderTitle: {
+    fontSize: 17,
+    fontWeight: '800',
+    color: '#FFFFFF',
+  },
+  qrHeaderSub: {
+    fontSize: 11,
+    color: 'rgba(255,255,255,0.7)',
+  },
+  qrModeRow: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    gap: 8,
+    paddingHorizontal: 16,
+    marginTop: 12,
+  },
+  qrModePill: {
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+    borderRadius: 99,
+    backgroundColor: 'rgba(255,255,255,0.1)',
+  },
+  qrModePillActive: {
+    backgroundColor: '#A8F53B',
+  },
+  qrModeText: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: 'rgba(255,255,255,0.8)',
+  },
+  qrModeTextActive: {
+    color: '#0D3822',
+  },
+  viewfinderWrap: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 24,
+  },
+  viewfinder: {
+    width: 240,
+    height: 240,
+    borderRadius: 24,
+    borderWidth: 2,
+    borderColor: '#A8F53B',
+    backgroundColor: 'rgba(0,0,0,0.22)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: 20,
+    marginBottom: 24,
+  },
+  viewfinderHint: {
+    color: 'rgba(255,255,255,0.82)',
+    fontSize: 12,
+    textAlign: 'center',
+    marginTop: 14,
+    lineHeight: 17,
+  },
+  qrQuickPayPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#A8F53B',
+    paddingHorizontal: 20,
+    paddingVertical: 12,
+    borderRadius: 99,
+    gap: 8,
+  },
+  qrQuickPayText: {
+    fontSize: 13,
+    fontWeight: '800',
+    color: '#0D3822',
+  },
+  qrBottomSheet: {
+    backgroundColor: '#FFFFFF',
+    borderTopLeftRadius: 26,
+    borderTopRightRadius: 26,
+    padding: 18,
+    flexDirection: 'row',
+    gap: 12,
+  },
+  qrSecondaryBtn: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#F4F6F4',
+    paddingVertical: 14,
+    borderRadius: 14,
+    gap: 6,
+  },
+  qrSecondaryBtnText: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: '#0D3822',
+  },
+  qrPrimaryBtn: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#0D3822',
+    paddingVertical: 14,
+    borderRadius: 14,
+    gap: 6,
+  },
+  qrPrimaryBtnText: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: '#FFFFFF',
   },
 });

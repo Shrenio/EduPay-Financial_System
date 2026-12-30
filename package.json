@@ -1,0 +1,20 @@
+{
+  "name": "edupay-monorepo",
+  "private": true,
+  "workspaces": [
+    "landingpage",
+    "merchant",
+    "edupaycompany",
+    "packages/ui",
+    "web"
+  ],
+  "scripts": {
+    "dev": "npm --workspace=web run dev",
+    "build": "npm --workspace=web run build",
+    "dev:web": "npm --workspace=web run dev",
+    "build:web": "npm --workspace=web run build",
+    "dev:landing": "npm --workspace=landingpage run dev",
+    "dev:merchant": "npm --workspace=merchant run dev",
+    "dev:company": "npm --workspace=edupaycompany run dev"
+  }
+}

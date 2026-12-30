@@ -20,7 +20,13 @@ mobile/expo-env.d.ts
 # OS & Environment
 .DS_Store
 *.pem
-.env*.local
+.env
+.env.*
+!.env.example
+
+# Build outputs
+dist/
+build/
 
 # TypeScript
 *.tsbuildinfo

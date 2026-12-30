@@ -86,7 +86,7 @@ export const PinModal: React.FC<PinModalProps> = ({
           </View>
 
           <Text style={styles.securityHint}>
-            Never share your 6-digit PIN with anyone
+            Enter your 6-digit transaction PIN
           </Text>
 
           {/* Custom Numeric Keypad */}
@@ -111,7 +111,7 @@ export const PinModal: React.FC<PinModalProps> = ({
                 style={styles.key}
                 onPress={() => {}}
                 activeOpacity={0.6}>
-                <Ionicons name="finger-print" size={26} color="#2547E8" />
+                <Ionicons name="finger-print" size={26} color="#064E3B" />
               </TouchableOpacity>
               <TouchableOpacity
                 style={styles.key}
@@ -179,7 +179,7 @@ const styles = StyleSheet.create({
   summaryAmount: {
     fontSize: 26,
     fontWeight: '800',
-    color: '#0B1B4D',
+    color: '#064E3B',
     marginTop: 6,
   },
   dotsContainer: {
@@ -197,8 +197,8 @@ const styles = StyleSheet.create({
     backgroundColor: '#F8FAFC',
   },
   dotFilled: {
-    backgroundColor: '#2547E8',
-    borderColor: '#2547E8',
+    backgroundColor: '#064E3B',
+    borderColor: '#064E3B',
   },
   securityHint: {
     fontSize: 11,

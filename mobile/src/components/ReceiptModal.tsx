@@ -5,9 +5,9 @@ import {
   Text,
   TouchableOpacity,
   StyleSheet,
-  SafeAreaView,
   Share,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { Transaction } from '../types/wallet';
 import { formatTaka } from '../utils/currency';
@@ -23,6 +23,7 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({
   transaction,
   onClose,
 }) => {
+  const insets = useSafeAreaInsets();
   if (!transaction) return null;
 
   const handleShare = async () => {
@@ -32,20 +33,22 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({
           transaction.amountPoisha
         )}\nTxn ID: ${transaction.id}\nReference: ${transaction.referenceId}`,
       });
-    } catch (e) {
-      console.log('Error sharing receipt:', e);
+    } catch {
+      // Ignore share cancellation
     }
   };
 
   return (
-    <Modal visible={visible} animationType="slide" transparent>
+    <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
       <View style={styles.overlay}>
-        <SafeAreaView style={styles.content}>
+        <View style={[styles.sheet, { paddingBottom: Math.max(insets.bottom, 20) }]}>
+          <View style={styles.dragHandle} />
+
           {/* Header */}
           <View style={styles.header}>
             <Text style={styles.headerTitle}>Digital Receipt</Text>
             <TouchableOpacity onPress={onClose} style={styles.closeBtn}>
-              <Ionicons name="close" size={24} color="#64748B" />
+              <Ionicons name="close" size={20} color="#475569" />
             </TouchableOpacity>
           </View>
 
@@ -53,7 +56,7 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({
           <View style={styles.receiptCard}>
             <View style={styles.badgeRow}>
               <View style={styles.statusBadge}>
-                <Ionicons name="checkmark-circle" size={14} color="#10B981" />
+                <Ionicons name="checkmark-circle" size={14} color="#059669" />
                 <Text style={styles.statusText}>VERIFIED PAYMENT</Text>
               </View>
               <Text style={styles.brandTitle}>EduPay</Text>
@@ -69,11 +72,15 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({
 
             <View style={styles.detailRow}>
               <Text style={styles.detailLabel}>Transaction ID</Text>
-              <Text style={styles.detailValue}>{transaction.id}</Text>
+              <Text style={styles.detailValue} numberOfLines={1} ellipsizeMode="middle">
+                {transaction.id}
+              </Text>
             </View>
             <View style={styles.detailRow}>
               <Text style={styles.detailLabel}>Reference No</Text>
-              <Text style={styles.detailValue}>{transaction.referenceId}</Text>
+              <Text style={styles.detailValue} numberOfLines={1} ellipsizeMode="middle">
+                {transaction.referenceId}
+              </Text>
             </View>
             <View style={styles.detailRow}>
               <Text style={styles.detailLabel}>Date & Time</Text>
@@ -83,19 +90,17 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({
               <Text style={styles.detailLabel}>Payment Method</Text>
               <Text style={styles.detailValue}>EduPay Core Wallet</Text>
             </View>
-            {transaction.feePoisha !== undefined && (
-              <View style={styles.detailRow}>
-                <Text style={styles.detailLabel}>Convenience Fee</Text>
-                <Text style={styles.detailValue}>
-                  {formatTaka(transaction.feePoisha)}
-                </Text>
-              </View>
-            )}
+            <View style={styles.detailRow}>
+              <Text style={styles.detailLabel}>Convenience Fee</Text>
+              <Text style={styles.detailValue}>
+                {formatTaka(transaction.feePoisha ?? 0)}
+              </Text>
+            </View>
 
             <View style={styles.securitySeal}>
-              <Ionicons name="shield-checkmark" size={16} color="#2547E8" />
+              <Ionicons name="shield-checkmark" size={15} color="#0D3822" />
               <Text style={styles.sealText}>
-                Encrypted & Secured by BrainCampus Financial Core
+                Secured by BrainCampus Double-Entry Ledger
               </Text>
             </View>
           </View>
@@ -105,8 +110,8 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({
             <TouchableOpacity
               style={styles.shareBtn}
               onPress={handleShare}
-              activeOpacity={0.8}>
-              <Ionicons name="share-social-outline" size={18} color="#FFFFFF" />
+              activeOpacity={0.85}>
+              <Ionicons name="share-social-outline" size={18} color="#0D3822" />
               <Text style={styles.shareBtnText}>Share Receipt</Text>
             </TouchableOpacity>
 
@@ -117,7 +122,7 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({
               <Text style={styles.closeModalBtnText}>Close</Text>
             </TouchableOpacity>
           </View>
-        </SafeAreaView>
+        </View>
       </View>
     </Modal>
   );
@@ -126,41 +131,50 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({
 const styles = StyleSheet.create({
   overlay: {
     flex: 1,
-    backgroundColor: 'rgba(11, 27, 77, 0.65)',
+    backgroundColor: 'rgba(13, 56, 34, 0.65)',
     justifyContent: 'flex-end',
   },
-  content: {
-    backgroundColor: '#F8FAFC',
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
+  sheet: {
+    backgroundColor: '#F4F6F4',
+    borderTopLeftRadius: 28,
+    borderTopRightRadius: 28,
     paddingHorizontal: 20,
-    paddingBottom: 24,
+    paddingTop: 10,
+  },
+  dragHandle: {
+    alignSelf: 'center',
+    width: 40,
+    height: 4,
+    borderRadius: 2,
+    backgroundColor: '#CBD5E1',
+    marginBottom: 8,
   },
   header: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    paddingVertical: 16,
+    paddingVertical: 10,
+    marginBottom: 6,
   },
   headerTitle: {
     fontSize: 18,
-    fontWeight: '700',
+    fontWeight: '800',
     color: '#0F172A',
   },
   closeBtn: {
-    padding: 4,
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    backgroundColor: '#E5EAE5',
+    justifyContent: 'center',
+    alignItems: 'center',
   },
   receiptCard: {
     backgroundColor: '#FFFFFF',
-    borderRadius: 18,
+    borderRadius: 20,
     padding: 20,
     borderWidth: 1,
-    borderColor: '#E2E8F0',
-    shadowColor: '#0F172A',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.05,
-    shadowRadius: 10,
-    elevation: 3,
+    borderColor: '#E5EAE5',
   },
   badgeRow: {
     flexDirection: 'row',
@@ -172,103 +186,104 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: '#ECFDF5',
-    paddingHorizontal: 8,
+    paddingHorizontal: 10,
     paddingVertical: 4,
-    borderRadius: 6,
+    borderRadius: 99,
     gap: 4,
   },
   statusText: {
     fontSize: 10,
     fontWeight: '800',
-    color: '#10B981',
+    color: '#059669',
+    letterSpacing: 0.4,
   },
   brandTitle: {
-    fontSize: 13,
+    fontSize: 15,
     fontWeight: '800',
-    color: '#0B1B4D',
-    letterSpacing: 0.5,
+    color: '#0D3822',
   },
   receiptAmount: {
-    fontSize: 30,
+    fontSize: 32,
     fontWeight: '800',
-    color: '#0B1B4D',
+    color: '#0D3822',
     textAlign: 'center',
-    marginTop: 6,
+    marginBottom: 4,
   },
   transactionTitle: {
     fontSize: 15,
     fontWeight: '700',
     color: '#0F172A',
     textAlign: 'center',
-    marginTop: 4,
   },
   transactionSubtitle: {
     fontSize: 12,
     color: '#64748B',
     textAlign: 'center',
     marginTop: 2,
-    marginBottom: 16,
   },
   divider: {
     height: 1,
     backgroundColor: '#F1F5F9',
-    marginVertical: 12,
+    marginVertical: 16,
   },
   detailRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    paddingVertical: 6,
+    alignItems: 'center',
+    paddingVertical: 7,
+    gap: 16,
   },
   detailLabel: {
     fontSize: 12,
     color: '#64748B',
   },
   detailValue: {
+    flex: 1,
     fontSize: 12,
     fontWeight: '600',
     color: '#0F172A',
+    textAlign: 'right',
   },
   securitySeal: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#EEF2FF',
-    paddingVertical: 8,
-    paddingHorizontal: 12,
-    borderRadius: 8,
-    marginTop: 18,
+    backgroundColor: '#F4F6F4',
+    paddingVertical: 10,
+    borderRadius: 12,
+    marginTop: 14,
     gap: 6,
   },
   sealText: {
-    fontSize: 10,
+    fontSize: 11,
     fontWeight: '600',
-    color: '#2547E8',
+    color: '#0D3822',
   },
   actions: {
-    marginTop: 20,
-    gap: 10,
+    marginTop: 16,
+    gap: 8,
   },
   shareBtn: {
     flexDirection: 'row',
+    backgroundColor: '#A8F53B',
+    borderRadius: 99,
+    paddingVertical: 15,
     justifyContent: 'center',
     alignItems: 'center',
-    backgroundColor: '#2547E8',
-    paddingVertical: 14,
-    borderRadius: 12,
     gap: 8,
   },
   shareBtnText: {
-    color: '#FFFFFF',
-    fontWeight: '700',
-    fontSize: 14,
+    color: '#0D3822',
+    fontSize: 15,
+    fontWeight: '800',
   },
   closeModalBtn: {
-    paddingVertical: 12,
+    paddingVertical: 10,
     alignItems: 'center',
   },
   closeModalBtnText: {
     color: '#64748B',
-    fontWeight: '600',
     fontSize: 14,
+    fontWeight: '700',
   },
 });

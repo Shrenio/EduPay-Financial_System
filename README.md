@@ -1,5 +1,9 @@
 <p align="center">
-  <img src="./github-social-preview.png" alt="EduPay Financial System Banner" width="100%" />
+  <img src="./assets/github-social-preview.png" alt="EduPay Financial System Banner" width="100%" />
+</p>
+
+<p align="center">
+  <img src="./assets/edu_pay_logo_1.jpeg" alt="EduPay Logo" height="72" />
 </p>
 
 <h1 align="center">EduPay Financial System</h1>
@@ -51,31 +55,31 @@ It unifies **MFS Digital Wallet**, **School Fee Settlement**, **BanglaQR Merchan
 
 ---
 
+## 🖼️ Platform Previews
+
+| Web Landing & Portals (`Shrenio LTD`) | Mobile App (`Expo SDK 58`) |
+| :---: | :---: |
+| <img src="./assets/web_landing.png" alt="EduPay Web Landing Page" width="100%" /> | <img src="./assets/Home_page.png" alt="EduPay Mobile App Home" width="240" /> |
+
+---
+
 ## 📂 Project Structure
 
 ```text
 EduPay-Financial_app/
-├── github-social-preview.png              # Repository social preview & README hero banner (1280x640)
-├── supabase_schema.sql                    # Multi-schema financial database DDL
-├── deploy_all_financial_engines.sql       # All-in-one double-entry RPCs (Fee, P2P, Cash-In, QR, Audit)
-├── aggregator_layer_migration.sql         # Multi-merchant API keys, Payment Intents & HMAC Webhooks
-├── test_complete_financial_engine.sql     # Automated SQL verification suite (6/6 tests)
-└── mobile/                                # React Native / Expo SDK 58 Application
-    ├── app.json                           # Expo configuration & scheme (edupay)
-    ├── package.json                       # SDK 58 dependencies
-    └── src/
-        ├── app/
-        │   ├── _layout.tsx                # 5-tab navigation with elevated Scan QR button
-        │   ├── index.tsx                  # Home dashboard (Quick Access, My EduPay, Offers, Recent)
-        │   ├── inbox.tsx                  # Offers, fee reminders & live e-receipts
-        │   ├── pay.tsx                    # BanglaQR scanner, Send Money & School Fees
-        │   ├── activity.tsx               # Cash In/Spent analytics & live statements
-        │   ├── profile.tsx                # e-KYC status, limits, linked banks & security
-        │   └── services.tsx               # Mobile Recharge, Pay Bill, Cash Out, DPS & Nano Loan
-        ├── components/                    # PinModal, PaymentResultModal, ReceiptModal, AddMoneyModal, ModernAlertModal
-        ├── services/                      # supabase.ts & live RPC client walletService.ts
-        ├── constants/theme.ts             # Color & spacing tokens
-        └── utils/currency.ts              # Poisha (BIGINT) <-> BDT (৳) formatter
+├── assets/
+│   ├── edu_pay_logo_1.jpeg                # Official EduPay horizontal wordmark logo
+│   ├── edupay_logo.jpeg                   # Official EduPay square icon mark
+│   ├── github-social-preview.png          # Repository social preview banner (1280x640)
+│   ├── web_landing.png                    # Web landing page preview
+│   └── Home_page.png                      # Mobile home screen preview
+├── landingpage/                           # Public EduPay landing page & quick merchant apply
+├── merchant/                              # Merchant & School portal (/merchant, /pay)
+├── edupaycompany/                         # Company Super Admin portal (/edupaycompany)
+├── packages/ui/                           # Shared hooks (useSidebar, useButtonAction) & Glassy UI
+├── web/                                   # Unified Vite router for local monorepo dev
+├── supabase/                              # Multi-schema SQL DDL, double-entry RPCs & migrations
+└── mobile/                                # React Native / Expo SDK 58 application
 ```
 
 ---
@@ -110,4 +114,4 @@ npx expo start --tunnel --clear
 
 ## 📄 License
 
-Copyright © 2026 **Atul Paul** / BrainCampus Financial Engineering. All rights reserved.
+Copyright © 2027 **Shrenio LTD** • Developed by **Atul Paul**. All rights reserved.

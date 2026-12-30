@@ -1,35 +1,49 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Tabs } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import { View, Platform } from 'react-native';
+import { Platform, View, StyleSheet } from 'react-native';
+import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as SplashScreen from 'expo-splash-screen';
+import { AuthScreen } from '../components/AuthScreen';
+import { AuthUser, getAuthSession, hydrateAuthSession, subscribeAuth } from '../services/authService';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
-export default function TabLayout() {
+function TabsNavigator() {
+  const insets = useSafeAreaInsets();
+
   useEffect(() => {
     setTimeout(() => {
       SplashScreen.hideAsync().catch(() => {});
     }, 400);
   }, []);
 
+  const bottomPadding = Math.max(insets.bottom, Platform.OS === 'android' ? 10 : 16);
+
   return (
     <Tabs
       screenOptions={{
         headerShown: false,
-        tabBarActiveTintColor: '#2547E8',
-        tabBarInactiveTintColor: '#64748B',
+        tabBarActiveTintColor: '#0D3822',
+        tabBarInactiveTintColor: '#94A3B8',
+        tabBarHideOnKeyboard: true,
         tabBarStyle: {
           backgroundColor: '#FFFFFF',
-          borderTopColor: '#E2E8F0',
-          height: Platform.OS === 'ios' ? 86 : 64,
-          paddingBottom: Platform.OS === 'ios' ? 26 : 8,
-          paddingTop: 8,
           borderTopWidth: 1,
+          borderTopColor: '#E5EAE5',
+          height: 62 + bottomPadding,
+          paddingBottom: bottomPadding,
+          paddingTop: 8,
+          elevation: 12,
+          shadowColor: '#0D3822',
+          shadowOffset: { width: 0, height: -4 },
+          shadowOpacity: 0.06,
+          shadowRadius: 12,
         },
         tabBarLabelStyle: {
           fontSize: 11,
-          fontWeight: '600',
+          fontWeight: '700',
+          marginTop: 2,
         },
       }}>
       <Tabs.Screen
@@ -37,11 +51,17 @@ export default function TabLayout() {
         options={{
           title: 'Home',
           tabBarIcon: ({ color, focused }) => (
-            <Ionicons
-              name={focused ? 'home' : 'home-outline'}
-              size={22}
-              color={color as string}
-            />
+            <Ionicons name={focused ? 'home' : 'home-outline'} size={22} color={color as string} />
+          ),
+        }}
+      />
+
+      <Tabs.Screen
+        name="inbox"
+        options={{
+          title: 'Inbox',
+          tabBarIcon: ({ color, focused }) => (
+            <Ionicons name={focused ? 'notifications' : 'notifications-outline'} size={22} color={color as string} />
           ),
         }}
       />
@@ -49,27 +69,18 @@ export default function TabLayout() {
       <Tabs.Screen
         name="pay"
         options={{
-          title: 'Pay',
+          title: 'Scan QR',
           tabBarIcon: () => (
-            <View
-              style={{
-                width: 46,
-                height: 46,
-                borderRadius: 23,
-                backgroundColor: '#2547E8',
-                justifyContent: 'center',
-                alignItems: 'center',
-                marginBottom: Platform.OS === 'ios' ? 12 : 16,
-                shadowColor: '#2547E8',
-                shadowOffset: { width: 0, height: 4 },
-                shadowOpacity: 0.35,
-                shadowRadius: 8,
-                elevation: 5,
-              }}>
-              <Ionicons name="scan" size={22} color="#FFFFFF" />
+            <View style={styles.scanBtn}>
+              <Ionicons name="qr-code-outline" size={24} color="#0D3822" />
             </View>
           ),
-          tabBarLabel: () => null,
+          tabBarLabelStyle: {
+            fontSize: 11,
+            fontWeight: '800',
+            color: '#0D3822',
+            marginTop: 6,
+          },
         }}
       />
 
@@ -78,11 +89,7 @@ export default function TabLayout() {
         options={{
           title: 'Activity',
           tabBarIcon: ({ color, focused }) => (
-            <Ionicons
-              name={focused ? 'receipt' : 'receipt-outline'}
-              size={22}
-              color={color as string}
-            />
+            <Ionicons name={focused ? 'bar-chart' : 'bar-chart-outline'} size={22} color={color as string} />
           ),
         }}
       />
@@ -92,14 +99,57 @@ export default function TabLayout() {
         options={{
           title: 'Profile',
           tabBarIcon: ({ color, focused }) => (
-            <Ionicons
-              name={focused ? 'person' : 'person-outline'}
-              size={22}
-              color={color as string}
-            />
+            <Ionicons name={focused ? 'person' : 'person-outline'} size={22} color={color as string} />
           ),
+        }}
+      />
+
+      <Tabs.Screen
+        name="services"
+        options={{
+          href: null,
         }}
       />
     </Tabs>
   );
 }
+
+export default function TabLayout() {
+  const [user, setUser] = useState<AuthUser | null>(getAuthSession);
+  const [ready, setReady] = useState(false);
+
+  useEffect(() => {
+    hydrateAuthSession().finally(() => {
+      setReady(true);
+      SplashScreen.hideAsync().catch(() => {});
+    });
+    return subscribeAuth(setUser);
+  }, []);
+
+  if (!ready) return null;
+
+  return (
+    <SafeAreaProvider>
+      {user ? <TabsNavigator /> : <AuthScreen />}
+    </SafeAreaProvider>
+  );
+}
+
+const styles = StyleSheet.create({
+  scanBtn: {
+    width: 52,
+    height: 52,
+    borderRadius: 26,
+    backgroundColor: '#A8F53B',
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginTop: -24,
+    borderWidth: 4,
+    borderColor: '#FFFFFF',
+    elevation: 6,
+    shadowColor: '#0D3822',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.2,
+    shadowRadius: 8,
+  },
+});

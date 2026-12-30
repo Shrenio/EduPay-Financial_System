@@ -13,43 +13,44 @@ export const TransactionItem: React.FC<TransactionItemProps> = ({
   transaction,
   onPress,
 }) => {
-  const getIconConfig = () => {
+  // Payora-style solid colored square badges
+  const getBadgeConfig = () => {
     switch (transaction.type) {
       case 'SCHOOL_FEE':
-        return { name: 'school' as const, bg: '#EEF2FF', color: '#2547E8' };
+        return { name: 'school' as const, bg: '#0D5C3A', label: 'EduPay' };
       case 'ADD_MONEY':
-        return { name: 'arrow-down' as const, bg: '#ECFDF5', color: '#10B981' };
+        return { name: 'wallet' as const, bg: '#06B6D4', label: 'Top Up' };
       case 'MERCHANT_PAY':
-        return { name: 'qr-code' as const, bg: '#FDF4FF', color: '#A855F7' };
+        return { name: 'cart' as const, bg: '#22C55E', label: 'Store' };
       case 'RECEIVE_MONEY':
-        return { name: 'arrow-down' as const, bg: '#ECFDF5', color: '#10B981' };
+        return { name: 'arrow-down' as const, bg: '#10B981', label: 'Receive' };
       case 'SEND_MONEY':
       default:
-        return { name: 'arrow-up' as const, bg: '#FFF1F2', color: '#F43F5E' };
+        return { name: 'business' as const, bg: '#2563EB', label: 'Bank' };
     }
   };
 
   const isIncome =
     transaction.type === 'ADD_MONEY' || transaction.type === 'RECEIVE_MONEY';
-  const iconConfig = getIconConfig();
+  const badgeConfig = getBadgeConfig();
 
   return (
     <TouchableOpacity
       style={styles.container}
       onPress={() => onPress(transaction)}
       activeOpacity={0.7}>
-      <View style={[styles.iconContainer, { backgroundColor: iconConfig.bg }]}>
-        <Ionicons name={iconConfig.name} size={20} color={iconConfig.color} />
+      {/* Payora Square Brand Badge */}
+      <View style={[styles.badgeBox, { backgroundColor: badgeConfig.bg }]}>
+        <Ionicons name={badgeConfig.name} size={20} color="#FFFFFF" />
       </View>
 
       <View style={styles.content}>
         <Text style={styles.title} numberOfLines={1}>
           {transaction.title}
         </Text>
-        <Text style={styles.subtitle} numberOfLines={1}>
-          {transaction.subtitle}
+        <Text style={styles.time}>
+          {transaction.timestamp}
         </Text>
-        <Text style={styles.time}>{transaction.timestamp}</Text>
       </View>
 
       <View style={styles.amountContainer}>
@@ -58,19 +59,9 @@ export const TransactionItem: React.FC<TransactionItemProps> = ({
             styles.amount,
             { color: isIncome ? '#10B981' : '#0F172A' },
           ]}>
-          {isIncome ? '+' : '-'} {formatTaka(transaction.amountPoisha)}
+          {isIncome ? '+ ' : '- '}
+          {formatTaka(transaction.amountPoisha)}
         </Text>
-
-        {transaction.status === 'PENDING' && (
-          <View style={styles.pendingBadge}>
-            <Text style={styles.pendingText}>Pending</Text>
-          </View>
-        )}
-        {transaction.status === 'FAILED' && (
-          <View style={styles.failedBadge}>
-            <Text style={styles.failedText}>Failed</Text>
-          </View>
-        )}
       </View>
     </TouchableOpacity>
   );
@@ -81,17 +72,17 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: '#FFFFFF',
-    paddingVertical: 14,
+    paddingVertical: 12,
     paddingHorizontal: 16,
-    borderRadius: 14,
-    marginBottom: 10,
+    borderRadius: 16,
+    marginBottom: 8,
     borderWidth: 1,
     borderColor: '#F1F5F9',
   },
-  iconContainer: {
+  badgeBox: {
     width: 44,
     height: 44,
-    borderRadius: 12,
+    borderRadius: 12, // Payora Rounded Square
     justifyContent: 'center',
     alignItems: 'center',
     marginRight: 12,
@@ -105,45 +96,18 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     color: '#0F172A',
   },
-  subtitle: {
+  time: {
     fontSize: 12,
     color: '#64748B',
     marginTop: 2,
-  },
-  time: {
-    fontSize: 11,
-    color: '#94A3B8',
-    marginTop: 3,
   },
   amountContainer: {
     alignItems: 'flex-end',
   },
   amount: {
     fontSize: 14,
-    fontWeight: '700',
-  },
-  pendingBadge: {
-    backgroundColor: '#FEF3C7',
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-    borderRadius: 4,
-    marginTop: 4,
-  },
-  pendingText: {
-    fontSize: 10,
-    fontWeight: '600',
-    color: '#D97706',
-  },
-  failedBadge: {
-    backgroundColor: '#FEE2E2',
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-    borderRadius: 4,
-    marginTop: 4,
-  },
-  failedText: {
-    fontSize: 10,
-    fontWeight: '600',
-    color: '#DC2626',
+    fontWeight: '800',
+    letterSpacing: -0.2,
   },
 });
+

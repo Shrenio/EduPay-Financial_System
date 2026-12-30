@@ -17,7 +17,7 @@ export const SchoolFeeBanner: React.FC<SchoolFeeBannerProps> = ({
     <View style={styles.container}>
       <View style={styles.headerRow}>
         <View style={styles.tagBadge}>
-          <Ionicons name="school" size={13} color="#2547E8" />
+          <Ionicons name="school" size={13} color="#064E3B" />
           <Text style={styles.tagText}>School Fee Due</Text>
         </View>
         <Text style={styles.dueDateText}>Due: {invoice.dueDate}</Text>
@@ -51,17 +51,17 @@ export const SchoolFeeBanner: React.FC<SchoolFeeBannerProps> = ({
 const styles = StyleSheet.create({
   container: {
     backgroundColor: '#FFFFFF',
-    borderRadius: 16,
+    borderRadius: 20,
     padding: 16,
     marginHorizontal: 16,
     marginBottom: 16,
     borderWidth: 1,
-    borderColor: '#E2E8F0',
-    shadowColor: '#0F172A',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.05,
-    shadowRadius: 8,
-    elevation: 2,
+    borderColor: '#E2E8E2',
+    shadowColor: '#064E3B',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.06,
+    shadowRadius: 12,
+    elevation: 3,
   },
   headerRow: {
     flexDirection: 'row',
@@ -72,15 +72,17 @@ const styles = StyleSheet.create({
   tagBadge: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#EEF2FF',
+    backgroundColor: '#ECFDF5',
     paddingHorizontal: 8,
     paddingVertical: 4,
-    borderRadius: 6,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: 'rgba(34, 197, 94, 0.25)',
   },
   tagText: {
     fontSize: 11,
     fontWeight: '700',
-    color: '#2547E8',
+    color: '#064E3B',
     marginLeft: 4,
   },
   dueDateText: {
@@ -90,18 +92,18 @@ const styles = StyleSheet.create({
   },
   schoolName: {
     fontSize: 15,
-    fontWeight: '700',
+    fontWeight: '800',
     color: '#0F172A',
   },
   detailsText: {
     fontSize: 12,
-    color: '#64748B',
+    color: '#526058',
     marginTop: 2,
   },
   feeTypeText: {
     fontSize: 13,
-    color: '#334155',
-    fontWeight: '500',
+    color: '#1E293B',
+    fontWeight: '600',
     marginTop: 4,
   },
   footerRow: {
@@ -111,24 +113,30 @@ const styles = StyleSheet.create({
     marginTop: 14,
     paddingTop: 12,
     borderTopWidth: 1,
-    borderTopColor: '#F1F5F9',
+    borderTopColor: '#F0F4F0',
   },
   amountLabel: {
     fontSize: 11,
     color: '#64748B',
+    fontWeight: '500',
   },
   amountText: {
-    fontSize: 18,
+    fontSize: 19,
     fontWeight: '800',
-    color: '#0B1B4D',
+    color: '#064E3B',
   },
   payBtn: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#2547E8',
+    backgroundColor: '#064E3B',
     paddingHorizontal: 16,
     paddingVertical: 10,
-    borderRadius: 10,
+    borderRadius: 12,
+    shadowColor: '#064E3B',
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.2,
+    shadowRadius: 6,
+    elevation: 3,
   },
   payBtnText: {
     color: '#FFFFFF',
