@@ -365,7 +365,7 @@ const { data } = await supabase.rpc('create_aggregator_payment_intent', {
 });
 
 // 2. Redirect parent to Hosted Checkout
-window.location.href = \`https://pay.edupay.bd/pay?intent_id=\${data.intent_id}\`;`}
+window.location.href = \`https://edupay.shrenio.com/pay?intent_id=\${data.intent_id}\`;`}
           </motion.pre>
         </div>
       </section>
