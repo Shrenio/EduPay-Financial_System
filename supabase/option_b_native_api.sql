@@ -165,7 +165,7 @@ BEGIN
     END IF;
 
     IF v_intent.transaction_id IS NOT NULL THEN
-        SELECT reference INTO v_txn_ref FROM ledger.transactions WHERE id = v_intent.transaction_id;
+        SELECT public_reference INTO v_txn_ref FROM payments.financial_transactions WHERE id = v_intent.transaction_id;
     END IF;
 
     RETURN jsonb_build_object(

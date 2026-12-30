@@ -192,8 +192,8 @@ BEGIN
 
     SELECT COALESCE(jsonb_agg(t_row), '[]'::jsonb) INTO v_txns
     FROM (
-        SELECT id, reference, type, amount_minor, status, channel, completed_at
-        FROM ledger.transactions
+        SELECT id, public_reference AS reference, transaction_type AS type, amount_minor, status, channel, completed_at
+        FROM payments.financial_transactions
         ORDER BY COALESCE(completed_at, created_at) DESC
         LIMIT 15
     ) t_row;
