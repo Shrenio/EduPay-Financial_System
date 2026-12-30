@@ -61,12 +61,12 @@ export function CompanyPortal({ onBackGateway }: { onBackGateway: () => void }) 
     if (session) loadAction.run(session.token);
   }, [session?.token]);
 
-  const kybAction = useButtonAction(async (merchantId: string, status: 'VERIFIED' | 'SUSPENDED') => {
+  const kybAction = useButtonAction(async (merchantId: string, status: 'VERIFIED' | 'REJECTED') => {
     if (!session) return;
     const { error } = await supabase.rpc('approve_merchant_kyb', {
       p_token: session.token,
       p_merchant_id: merchantId,
-      p_status: status,
+      p_kyb_status: status,
     });
     if (error) throw new Error(error.message);
     await loadAction.run(session.token);
@@ -83,7 +83,7 @@ export function CompanyPortal({ onBackGateway }: { onBackGateway: () => void }) 
     });
     if (error) throw new Error(error.message);
     if (!res?.success) throw new Error(res?.message || 'Failed to create super admin');
-    setAdminMsg(res.message);
+    setAdminMsg(res.message || `Super Admin created: ${res.email}`);
     setNewAdminName('');
     setNewAdminEmail('');
     setNewAdminPass('');
@@ -213,9 +213,9 @@ export function CompanyPortal({ onBackGateway }: { onBackGateway: () => void }) 
                         <button
                           style={styles.btnReject}
                           disabled={kybAction.loading}
-                          onClick={() => kybAction.run(m.id, 'SUSPENDED')}
+                          onClick={() => kybAction.run(m.id, 'REJECTED')}
                         >
-                          <XCircle size={14} /> Suspend
+                          <XCircle size={14} /> Reject
                         </button>
                       </div>
                     </td>
