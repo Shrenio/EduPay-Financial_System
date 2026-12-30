@@ -211,7 +211,7 @@ export function PortalLogin({
     const { data, error: rpcErr } = await supabase.rpc('portal_login', {
       p_email: email,
       p_password: password,
-      p_role: role,
+      p_expected_role: role,
     });
     if (rpcErr) throw new Error(rpcErr.message);
     if (!data?.success) throw new Error(data?.message || 'Login failed');
