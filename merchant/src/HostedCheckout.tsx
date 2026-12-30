@@ -9,6 +9,12 @@ import {
   useButtonAction,
 } from '../../packages/ui/src';
 
+function appendCallbackParams(baseUrl: string, params: Record<string, string>) {
+  const url = new URL(baseUrl, window.location.origin);
+  Object.entries(params).forEach(([k, v]) => url.searchParams.set(k, v));
+  return url.toString();
+}
+
 export function HostedCheckout({ onBackMerchant }: { onBackMerchant: () => void }) {
   const qs = new URLSearchParams(window.location.search);
   const intentId = qs.get('intent_id') || '';
@@ -17,6 +23,9 @@ export function HostedCheckout({ onBackMerchant }: { onBackMerchant: () => void 
     merchant_order_ref: string;
     amount_minor: number;
     status: string;
+    return_url?: string | null;
+    fail_url?: string | null;
+    cancel_url?: string | null;
   }>({
     merchant_name: qs.get('mrc') || 'EduPay Merchant',
     merchant_order_ref: qs.get('ref') || 'ORDER',
@@ -58,6 +67,18 @@ export function HostedCheckout({ onBackMerchant }: { onBackMerchant: () => void 
     if (data?.success === false) throw new Error(data.message || 'Payment declined');
     setReceipt({ reference: data.reference, new_balance_minor: data.new_balance_minor });
     setInfo((prev) => ({ ...prev, status: 'SUCCEEDED' }));
+
+    if (info.return_url) {
+      const target = appendCallbackParams(info.return_url, {
+        intent_id: intentId,
+        status: 'SUCCEEDED',
+        order_ref: info.merchant_order_ref,
+        reference: data.reference || '',
+      });
+      setTimeout(() => {
+        window.location.href = target;
+      }, 1400);
+    }
   });
 
   return (
@@ -93,6 +114,26 @@ export function HostedCheckout({ onBackMerchant }: { onBackMerchant: () => void 
                     Remaining Wallet Balance: <strong>{formatTaka(receipt.new_balance_minor)}</strong>
                   </>
                 )}
+              </div>
+            )}
+            {info.return_url && (
+              <div style={{ marginTop: 10 }}>
+                <div style={{ fontSize: 11, color: '#065F46', marginBottom: 6 }}>
+                  Redirecting back to {info.merchant_name}...
+                </div>
+                <GlassButton
+                  variant="forest"
+                  onClick={() => {
+                    window.location.href = appendCallbackParams(info.return_url!, {
+                      intent_id: intentId,
+                      status: 'SUCCEEDED',
+                      order_ref: info.merchant_order_ref,
+                      reference: receipt?.reference || '',
+                    });
+                  }}
+                >
+                  Return to {info.merchant_name} →
+                </GlassButton>
               </div>
             )}
           </div>
@@ -181,6 +222,22 @@ export function HostedCheckout({ onBackMerchant }: { onBackMerchant: () => void 
               Confirm & Pay {formatTaka(info.amount_minor)} →
             </GlassButton>
           </form>
+        )}
+
+        {(info.cancel_url || info.fail_url) && info.status !== 'SUCCEEDED' && (
+          <button
+            style={{ ...styles.linkBackBtn, color: '#DC2626' }}
+            onClick={() => {
+              const target = appendCallbackParams((info.cancel_url || info.fail_url)!, {
+                intent_id: intentId,
+                status: 'CANCELLED',
+                order_ref: info.merchant_order_ref,
+              });
+              window.location.href = target;
+            }}
+          >
+            Cancel &amp; Return to {info.merchant_name}
+          </button>
         )}
 
         <button style={styles.linkBackBtn} onClick={onBackMerchant}>

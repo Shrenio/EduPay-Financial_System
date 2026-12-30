@@ -12,7 +12,7 @@ import {
   Store,
   Wallet,
 } from 'lucide-react';
-import { GlassButton, supabase, styles, useButtonAction } from '../../packages/ui/src';
+import { GlassButton, MerchantApplyForm, styles } from '../../packages/ui/src';
 
 const CHANNELS = [
   { name: 'EduPay Wallet', fee: '0.9% – 1.2%', tag: 'Instant PIN', color: '#0D3822', bg: '#ECFDF5', desc: 'Direct parent & student wallet checkout with 6-digit PIN.' },
@@ -99,31 +99,7 @@ export function LandingPage({
   onGoMerchant: () => void;
   onGoCompany: () => void;
 }) {
-  const [bizName, setBizName] = useState('');
-  const [bizType, setBizType] = useState('SCHOOL');
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [webhookUrl, setWebhookUrl] = useState('');
-  const [applySuccess, setApplySuccess] = useState<string | null>(null);
   const [demoMethod, setDemoMethod] = useState<'EduPay' | 'bKash' | 'Nagad' | 'Card'>('EduPay');
-
-  const applyAction = useButtonAction(async () => {
-    setApplySuccess(null);
-    const { data, error } = await supabase.rpc('apply_as_merchant', {
-      p_business_name: bizName.trim(),
-      p_business_type: bizType,
-      p_email: email.trim(),
-      p_password: password,
-      p_webhook_url: webhookUrl.trim() || null,
-    });
-    if (error) throw new Error(error.message);
-    if (!data?.success) throw new Error(data?.message || 'Application failed');
-    setApplySuccess(data.message);
-    setBizName('');
-    setEmail('');
-    setPassword('');
-    setWebhookUrl('');
-  });
 
   const demoAccent =
     demoMethod === 'bKash'
@@ -467,69 +443,7 @@ window.location.href = \`https://pay.edupay.bd/pay?intent_id=\${data.intent_id}\
           </div>
 
           <div style={lp.cleanCard}>
-            {applyAction.error && <div style={{ ...styles.errorBanner, marginBottom: 10 }}>{applyAction.error}</div>}
-            {applySuccess && <div style={{ ...styles.successBanner, marginBottom: 10 }}>{applySuccess}</div>}
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                applyAction.run();
-              }}
-              style={styles.form}
-            >
-              <label style={styles.label}>
-                Institution / Business Name
-                <input
-                  style={styles.input}
-                  placeholder="e.g. Manikganj Queens School"
-                  value={bizName}
-                  onChange={(e) => setBizName(e.target.value)}
-                  required
-                />
-              </label>
-              <label style={styles.label}>
-                Category
-                <select style={styles.input} value={bizType} onChange={(e) => setBizType(e.target.value)}>
-                  <option value="SCHOOL">School / EdTech (Shrenio)</option>
-                  <option value="MERCHANT">Merchant / Store</option>
-                  <option value="CANTEEN">Campus Canteen</option>
-                </select>
-              </label>
-              <label style={styles.label}>
-                Portal Email
-                <input
-                  style={styles.input}
-                  type="email"
-                  placeholder="accounts@school.edu.bd"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  required
-                />
-              </label>
-              <label style={styles.label}>
-                Portal Password (min 8 chars)
-                <input
-                  style={styles.input}
-                  type="password"
-                  minLength={8}
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  required
-                />
-              </label>
-              <label style={styles.label}>
-                Webhook URL (optional)
-                <input
-                  style={styles.input}
-                  type="url"
-                  placeholder="https://shrenio.com/api/webhooks/edupay"
-                  value={webhookUrl}
-                  onChange={(e) => setWebhookUrl(e.target.value)}
-                />
-              </label>
-              <GlassButton type="submit" variant="forest" loading={applyAction.loading} style={{ padding: '12px 18px' }}>
-                Submit Application →
-              </GlassButton>
-            </form>
+            <MerchantApplyForm />
           </div>
         </div>
       </section>

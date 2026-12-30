@@ -169,9 +169,10 @@ export function CompanyPortal({ onBackGateway }: { onBackGateway: () => void }) 
             <table style={styles.table}>
               <thead>
                 <tr>
-                  <th style={styles.th}>Merchant</th>
-                  <th style={styles.th}>Code</th>
-                  <th style={styles.th}>Settlement Balance</th>
+                  <th style={styles.th}>Merchant / School</th>
+                  <th style={styles.th}>Applicant &amp; NID</th>
+                  <th style={styles.th}>Addresses &amp; Web</th>
+                  <th style={styles.th}>Settlement</th>
                   <th style={styles.th}>KYB Status</th>
                   <th style={styles.th}>Super Admin Action</th>
                 </tr>
@@ -181,9 +182,19 @@ export function CompanyPortal({ onBackGateway }: { onBackGateway: () => void }) 
                   <tr key={m.id}>
                     <td style={styles.td}>
                       <strong>{m.business_name}</strong>
-                      <div style={styles.muted}>{m.business_type}</div>
+                      <div style={styles.muted}>{m.business_type} • <code>{m.merchant_code}</code></div>
+                      {m.company_info && <div style={styles.muted}>{m.company_info}</div>}
                     </td>
-                    <td style={styles.td}><code>{m.merchant_code}</code></td>
+                    <td style={styles.td}>
+                      <div><strong>{m.owner_full_name || '—'}</strong></div>
+                      <div style={styles.muted}>{m.mobile_number || '—'} • {m.contact_email || '—'}</div>
+                      <div style={styles.muted}>NID: {m.nid_number || '—'}</div>
+                    </td>
+                    <td style={styles.td}>
+                      <div style={styles.muted}>Present: {m.present_address || '—'}</div>
+                      <div style={styles.muted}>Permanent: {m.permanent_address || '—'}</div>
+                      {m.website_url && <div style={styles.muted}>Web: {m.website_url}</div>}
+                    </td>
                     <td style={styles.td}><strong>{formatTaka(m.settlement_balance_minor)}</strong></td>
                     <td style={styles.td}>
                       <span style={{ ...styles.badge, ...(m.kyb_status === 'VERIFIED' ? styles.badgeGreen : styles.badgeAmber) }}>

@@ -10,6 +10,7 @@ import {
   formatTaka,
   GlassButton,
   GlassCard,
+  MerchantApplyForm,
   NavItem,
   PortalLogin,
   PortalShell,
@@ -40,11 +41,6 @@ export function MerchantPortal({ onBackGateway }: { onBackGateway: () => void })
   const [amountTakaInput, setAmountTakaInput] = useState('250');
 
   const [authMode, setAuthMode] = useState<'LOGIN' | 'APPLY'>('LOGIN');
-  const [applyBizName, setApplyBizName] = useState('');
-  const [applyBizType, setApplyBizType] = useState('SCHOOL');
-  const [applyEmail, setApplyEmail] = useState('');
-  const [applyPass, setApplyPass] = useState('');
-  const [applyWebhook, setApplyWebhook] = useState('');
 
   const [webhookUrlInput, setWebhookUrlInput] = useState('https://shrenio.com/api/webhooks/edupay');
   const [generatedCreds, setGeneratedCreds] = useState<{
@@ -72,22 +68,6 @@ export function MerchantPortal({ onBackGateway }: { onBackGateway: () => void })
   useEffect(() => {
     if (session) loadAction.run(session.token);
   }, [session?.token]);
-
-  const applyAction = useButtonAction(async () => {
-    setErr(null);
-    setMsg(null);
-    const { data: res, error } = await supabase.rpc('apply_as_merchant', {
-      p_business_name: applyBizName.trim(),
-      p_business_type: applyBizType,
-      p_email: applyEmail.trim(),
-      p_password: applyPass,
-      p_webhook_url: applyWebhook.trim() || null,
-    });
-    if (error) throw new Error(error.message);
-    if (!res?.success) throw new Error(res?.message || 'Application failed');
-    setMsg(res.message);
-    setAuthMode('LOGIN');
-  });
 
   const intentAction = useButtonAction(async () => {
     setMsg(null);
@@ -128,7 +108,7 @@ export function MerchantPortal({ onBackGateway }: { onBackGateway: () => void })
     if (authMode === 'APPLY') {
       return (
         <div style={styles.loginWrap}>
-          <GlassCard style={styles.loginCard}>
+          <GlassCard style={{ ...styles.loginCard, maxWidth: 580 }}>
             <div style={styles.loginBrandRow}>
               <img src="/edupay-logo-icon.jpeg" alt="EduPay" style={styles.logoImg} />
               <div>
@@ -137,71 +117,12 @@ export function MerchantPortal({ onBackGateway }: { onBackGateway: () => void })
               </div>
             </div>
 
-            {applyAction.error && <div style={styles.errorBanner}>{applyAction.error}</div>}
-            {msg && <div style={styles.successBanner}>{msg}</div>}
-
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                applyAction.run();
+            <MerchantApplyForm
+              onSuccess={(m) => {
+                setMsg(m);
+                setAuthMode('LOGIN');
               }}
-              style={styles.form}
-            >
-              <label style={styles.label}>
-                Institution / Business Name
-                <input
-                  style={styles.input}
-                  placeholder="e.g. Shrenio Academy"
-                  value={applyBizName}
-                  onChange={(e) => setApplyBizName(e.target.value)}
-                  required
-                />
-              </label>
-              <label style={styles.label}>
-                Category
-                <select style={styles.input} value={applyBizType} onChange={(e) => setApplyBizType(e.target.value)}>
-                  <option value="SCHOOL">School / EdTech (Shrenio)</option>
-                  <option value="MERCHANT">Merchant / Store</option>
-                  <option value="CANTEEN">Campus Canteen</option>
-                </select>
-              </label>
-              <label style={styles.label}>
-                Portal Email
-                <input
-                  style={styles.input}
-                  type="email"
-                  placeholder="billing@shrenio.com"
-                  value={applyEmail}
-                  onChange={(e) => setApplyEmail(e.target.value)}
-                  required
-                />
-              </label>
-              <label style={styles.label}>
-                Portal Password (min 8 chars)
-                <input
-                  style={styles.input}
-                  type="password"
-                  minLength={8}
-                  value={applyPass}
-                  onChange={(e) => setApplyPass(e.target.value)}
-                  required
-                />
-              </label>
-              <label style={styles.label}>
-                Webhook URL (optional)
-                <input
-                  style={styles.input}
-                  type="url"
-                  placeholder="https://shrenio.com/api/webhooks/edupay"
-                  value={applyWebhook}
-                  onChange={(e) => setApplyWebhook(e.target.value)}
-                />
-              </label>
-
-              <GlassButton type="submit" variant="lime" loading={applyAction.loading}>
-                Submit Merchant Application →
-              </GlassButton>
-            </form>
+            />
 
             <button style={styles.linkBackBtn} onClick={() => setAuthMode('LOGIN')}>
               ← Already registered? Sign In
